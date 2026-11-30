@@ -1,10 +1,14 @@
 #include "coordinate_transformations.hpp"
+#include "date_utils.hpp"
 #include "wgs84.hpp"
 #include "wmm_model.hpp"
 
+#include <chrono>
 #include <cstdint>
+#include <format>
 #include <gtest/gtest.h>
 #include <numbers>
+#include <stdexcept>
 
 namespace
 {
@@ -95,4 +99,45 @@ TEST(CoordinateTransformationsTest, GeodeticToSphericalAtSouthHalfNegativeHeight
     EXPECT_NEAR(spherical.radius_m, 6371483.820683866, near_error);
     EXPECT_NEAR(spherical.colatitude_rad, 2.1588142467066631, near_error);
     EXPECT_NEAR(spherical.longitude_rad, 2.6391001446358620, near_error);
+}
+
+TEST(DateUtilstest, ToDecimalYearFirstOfJan2025)
+{
+
+    namespace ch = std::chrono;
+    const ch::year_month_day date{ch::year{2025}, ch::January, ch::day{1}};
+
+    const double res = wmm::toDecimalYear(date);
+    EXPECT_DOUBLE_EQ(res, 2025.0);
+}
+
+TEST(DateUtilstest, ToDecimalYearSecondOfJuly2025)
+{
+
+    namespace ch = std::chrono;
+    const ch::year_month_day date{ch::year{2025}, ch::July, ch::day{2}};
+    const double expected{2025.0 + 182.0 / 365};
+
+    const double res = wmm::toDecimalYear(date);
+    EXPECT_NEAR(res, expected, near_error);
+}
+
+TEST(DateUtilstest, ToDecimalYearFirstOfMarch2024)
+{
+
+    namespace ch = std::chrono;
+    const ch::year_month_day date{ch::year{2024}, ch::March, ch::day{1}};
+    const double expected{2024.0 + 60.0 / 366};
+
+    const double res = wmm::toDecimalYear(date);
+    EXPECT_NEAR(res, expected, near_error);
+}
+
+TEST(DateUtilstest, ToDecimalYearInvalidDateThrowsException)
+{
+
+    namespace ch = std::chrono;
+    const ch::year_month_day invalid_date{ch::year{2025}, ch::February, ch::day{29}};
+
+    EXPECT_THROW(wmm::toDecimalYear(invalid_date), std::invalid_argument);
 }
