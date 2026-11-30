@@ -33,6 +33,9 @@ class WmmModel
     explicit WmmModel(const std::filesystem::path& coefficient_file);
     static std::array<WmmCoefficients, mcoeff_count>
     loadCoefficients(const std::filesystem::path& coefficient_file);
+
+    static constexpr std::size_t public_mcoeff_count{mcoeff_count};
+    static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};
 };
 
 } // namespace wmm
