@@ -7,6 +7,19 @@
 #include <cstddef>
 #include <cstdint>
 
+using uint = unsigned int;
+// constexpr uint max_n = 12U;
+
+namespace mathutils
+{
+
+template <typename T> T square(T a)
+{
+    return a * a;
+}
+
+} // namespace mathutils
+
 namespace wmm
 {
 
@@ -29,5 +42,11 @@ static_assert(legendreIndex(12U, 12U) == wmm::WmmModel::public_mcoeff_count);
 static_assert(legendreIndex(2U, 2U) == 5U);
 
 LegendreValues computeLegendreFunctions(const double colatitude_rad);
+
+namespace detail
+{
+double compute_A_n_m(uint n, uint m);
+double compute_B_n_m(uint n, uint m);
+} // namespace detail
 
 } // namespace wmm

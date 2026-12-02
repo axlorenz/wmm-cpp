@@ -2,6 +2,7 @@
 #include "coordinate_transformations.hpp"
 
 #include <cmath>
+#include <format>
 
 wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
 {
@@ -28,4 +29,32 @@ wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
                                          std::sqrt(3.0) * std::sin(2 * colatitude_rad) / 2.0};
 
     return values;
+}
+
+double wmm::detail::compute_A_n_m(uint n, uint m)
+{
+    if (n < 2U || n > wmm::WmmModel::public_mmaxsh_deg || m > (n - 2U))
+    {
+        throw std::invalid_argument(
+            std::format("Arguments out of valid range: n: {}, m: {}", n, m));
+    }
+
+    double numerator = static_cast<double>(2.0 * n - 1);
+    uint denominator = std::sqrt(mathutils::square(n) - mathutils::square(m));
+
+    return (numerator / denominator);
+}
+
+double wmm::detail::compute_B_n_m(uint n, uint m)
+{
+    if (n < 2U || n > wmm::WmmModel::public_mmaxsh_deg || m > (n - 2U))
+    {
+        throw std::invalid_argument(
+            std::format("Arguments out of valid range: n: {}, m: {}", n, m));
+    }
+
+    double numerator = static_cast<double>((mathutils::square(n - 1) - mathutils::square(m)));
+    uint denominator = mathutils::square(n) - mathutils::square(m);
+
+    return std::sqrt((numerator / denominator));
 }

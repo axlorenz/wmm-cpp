@@ -1,5 +1,6 @@
 #include "coordinate_transformations.hpp"
 #include "date_utils.hpp"
+#include "legendre.hpp"
 #include "wgs84.hpp"
 #include "wmm_model.hpp"
 
@@ -140,4 +141,19 @@ TEST(DateUtilstest, ToDecimalYearInvalidDateThrowsException)
     const ch::year_month_day invalid_date{ch::year{2025}, ch::February, ch::day{29}};
 
     EXPECT_THROW(wmm::toDecimalYear(invalid_date), std::invalid_argument);
+}
+
+TEST(LegendreTest, ComputeANMThrowsOnInvalidInput)
+{
+    EXPECT_THROW(wmm::detail::compute_A_n_m(1U, 1U), std::invalid_argument);
+}
+
+TEST(LegendreTest, ComputeANMReturnsExpectedValueForValidInput)
+{
+    EXPECT_DOUBLE_EQ(wmm::detail::compute_A_n_m(3U, 0U), 5.0 / 3.0);
+}
+
+TEST(LegendreTest, ComputeBNMReturnsExpectedValueForValidInput)
+{
+    EXPECT_DOUBLE_EQ(wmm::detail::compute_B_n_m(3U, 0U), 2.0 / 3.0);
 }
