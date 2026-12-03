@@ -28,6 +28,50 @@ wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
                                      .derivative =
                                          std::sqrt(3.0) * std::sin(2 * colatitude_rad) / 2.0};
 
+    for (std::size_t index_n = 3U; index_n < wmm::WmmModel::public_mmaxsh_deg; ++index_n)
+    {
+        // diagonal case
+
+        const auto sqr_expr_d1 = std::sqrt(((2.0 * index_n) - 1.0) / (2.0 * index_n));
+
+        const auto d1gc_li = legendreIndex(index_n, index_n);
+
+        const auto& P_nprev1_nprev1 = values[legendreIndex(index_n - 1, index_n - 1)].value;
+        const auto& D_nprev1_nprev1 = values[legendreIndex(index_n - 1, index_n - 1)].derivative;
+
+        values[d1gc_li].value = sqr_expr_d1 * sin_colatitude * P_nprev1_nprev1;
+        values[d1gc_li].derivative =
+            sqr_expr_d1 * (cos_colatitude * P_nprev1_nprev1 + sin_colatitude * D_nprev1_nprev1);
+
+        // 2nd diagonal case
+
+        const auto sqr_expr_d2 = std::sqrt((2.0 * index_n) - 1.0);
+        const auto d2gc_li = legendreIndex(index_n, index_n - 1);
+
+        values[d2gc_li].value = sqr_expr_d2 * cos_colatitude * P_nprev1_nprev1;
+        values[d2gc_li].derivative =
+            sqr_expr_d2 * (-sin_colatitude * P_nprev1_nprev1 + cos_colatitude * D_nprev1_nprev1);
+
+        // standard case
+        for (std::size_t index_m = (index_n - 2); index_m < 0; --index_m)
+        {
+            const auto A_nm = detail::compute_A_n_m(index_n, index_m);
+            const auto B_nm = detail::compute_B_n_m(index_n, index_m);
+
+            const auto& P_nprev1 = values[legendreIndex(index_n - 1, index_m)].value;
+            const auto& P_nprev2 = values[legendreIndex(index_n - 2, index_m)].value;
+
+            const auto sc_li = legendreIndex(index_n, index_m);
+
+            const auto& D_nprev1 = values[legendreIndex(index_n - 1, index_m)].derivative;
+            const auto& D_nprev2 = values[legendreIndex(index_n - 2, index_m)].derivative;
+
+            values[sc_li].value = A_nm * cos_colatitude * P_nprev1 - B_nm * P_nprev2;
+            values[sc_li].derivative =
+                A_nm * (-sin_colatitude * P_nprev1 + cos_colatitude * D_nprev1) - (B_nm * D_nprev2);
+        }
+    }
+
     return values;
 }
 
