@@ -6,6 +6,7 @@
 #include "wmm_model.hpp"
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <gtest/gtest.h>
@@ -186,7 +187,8 @@ TEST(LegendreTest, ComputeLegendreThetaAsZeroEqualsNorthpole)
     const auto res = wmm::computeLegendreFunctions(colatitude_rad);
 
     const auto p00_index = wmm::legendreIndex(0U, 0U);
-    // EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
+    const auto p21_index = wmm::legendreIndex(2U, 1U);
+    EXPECT_NEAR(res[p21_index].derivative, std::sqrt(3.0), near_error2);
 
     // for (std::size_t i = 0; i < res.size(); ++i)
     // {
