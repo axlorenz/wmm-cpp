@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <format>
 #include <gtest/gtest.h>
+#include <iostream>
 #include <numbers>
 #include <stdexcept>
 
@@ -156,4 +157,13 @@ TEST(LegendreTest, ComputeANMReturnsExpectedValueForValidInput)
 TEST(LegendreTest, ComputeBNMReturnsExpectedValueForValidInput)
 {
     EXPECT_DOUBLE_EQ(wmm::detail::compute_B_n_m(3U, 0U), 2.0 / 3.0);
+}
+
+TEST(LegendreTest, FirstAttempt)
+{
+    const double colatitude_rad = std::numbers::pi / 4;
+
+    const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    std::cout << "Hello breakpoint\n";
 }

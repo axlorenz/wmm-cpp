@@ -28,7 +28,7 @@ wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
                                      .derivative =
                                          std::sqrt(3.0) * std::sin(2 * colatitude_rad) / 2.0};
 
-    for (std::size_t index_n = 3U; index_n < wmm::WmmModel::public_mmaxsh_deg; ++index_n)
+    for (std::uint8_t index_n = 3U; index_n <= wmm::WmmModel::public_mmaxsh_deg; ++index_n)
     {
         // diagonal case
 
@@ -53,8 +53,11 @@ wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
             sqr_expr_d2 * (-sin_colatitude * P_nprev1_nprev1 + cos_colatitude * D_nprev1_nprev1);
 
         // standard case
-        for (std::size_t index_m = (index_n - 2); index_m < 0; --index_m)
+        for (std::int8_t index_m_i = (static_cast<std::int8_t>(index_n) - 2); index_m_i >= 0;
+             --index_m_i)
         {
+            const std::uint8_t index_m = static_cast<std::uint8_t>(index_m_i);
+
             const auto A_nm = detail::compute_A_n_m(index_n, index_m);
             const auto B_nm = detail::compute_B_n_m(index_n, index_m);
 
@@ -84,7 +87,7 @@ double wmm::detail::compute_A_n_m(uint n, uint m)
     }
 
     double numerator = static_cast<double>(2.0 * n - 1);
-    uint denominator = std::sqrt(mathutils::square(n) - mathutils::square(m));
+    double denominator = std::sqrt(mathutils::square(n) - mathutils::square(m));
 
     return (numerator / denominator);
 }
@@ -98,7 +101,7 @@ double wmm::detail::compute_B_n_m(uint n, uint m)
     }
 
     double numerator = static_cast<double>((mathutils::square(n - 1) - mathutils::square(m)));
-    uint denominator = mathutils::square(n) - mathutils::square(m);
+    double denominator = mathutils::square(n) - mathutils::square(m);
 
     return std::sqrt((numerator / denominator));
 }
