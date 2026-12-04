@@ -28,8 +28,11 @@ wmm::LegendreValues wmm::computeLegendreFunctions(const double colatitude_rad)
                                      .derivative =
                                          std::sqrt(3.0) * std::sin(2 * colatitude_rad) / 2.0};
 
-    for (std::uint8_t index_n = 3U; index_n <= wmm::WmmModel::public_mmaxsh_deg; ++index_n)
+    for (std::size_t index_n_u = 3U;
+         index_n_u <= static_cast<std::size_t>(wmm::WmmModel::public_mmaxsh_deg); ++index_n_u)
     {
+
+        const std::uint8_t index_n = static_cast<std::uint8_t>(index_n_u);
         // diagonal case
 
         const auto sqr_expr_d1 = std::sqrt(((2.0 * index_n) - 1.0) / (2.0 * index_n));

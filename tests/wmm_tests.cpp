@@ -1,6 +1,7 @@
 #include "coordinate_transformations.hpp"
 #include "date_utils.hpp"
 #include "legendre.hpp"
+#include "legendre_reference_pi_over_4.hpp"
 #include "wgs84.hpp"
 #include "wmm_model.hpp"
 
@@ -15,6 +16,7 @@
 namespace
 {
 constexpr auto near_error = 1e-10;
+constexpr auto near_error2 = 1e-12;
 const std::filesystem::path wmm_coeff_2025_path{"../data/WMM2025.COF"};
 } // namespace
 
@@ -159,11 +161,39 @@ TEST(LegendreTest, ComputeBNMReturnsExpectedValueForValidInput)
     EXPECT_DOUBLE_EQ(wmm::detail::compute_B_n_m(3U, 0U), 2.0 / 3.0);
 }
 
-TEST(LegendreTest, FirstAttempt)
+TEST(LegendreTest, ComputeLegendreThetaAsPiOver4RefScipy)
 {
     const double colatitude_rad = std::numbers::pi / 4;
 
+    const auto& expected = wmm_test::kLegendrePiOver4;
     const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    for (std::size_t i = 0; i < res.size(); ++i)
+    {
+
+        EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
+        EXPECT_NEAR(res[i].derivative, expected[i].derivative, near_error2);
+    }
+
+    std::cout << "Hello breakpoint\n";
+}
+
+TEST(LegendreTest, ComputeLegendreThetaAsZeroEqualsNorthpole)
+{
+    const double colatitude_rad = 0.0;
+
+    // const auto& expected = wmm_test::kLegendrePiOver4;
+    const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    const auto p00_index = wmm::legendreIndex(0U, 0U);
+    // EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
+
+    // for (std::size_t i = 0; i < res.size(); ++i)
+    // {
+
+    //     EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
+    //     EXPECT_NEAR(res[i].derivative, expected[i].derivative, near_error2);
+    // }
 
     std::cout << "Hello breakpoint\n";
 }

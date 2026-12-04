@@ -6,6 +6,7 @@
     "C_Cpp.formatting": "clangFormat",
     "C_Cpp.clang_format_style": "file",
     "cmake.ctestArgs": [
-        "--output-on-failure"
+        "--output-on-failure",
+        "--verbose"
     ]
 }
