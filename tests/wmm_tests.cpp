@@ -5,6 +5,7 @@
 #include "wgs84.hpp"
 #include "wmm_model.hpp"
 
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -19,6 +20,88 @@ namespace
 constexpr auto near_error = 1e-10;
 constexpr auto near_error2 = 1e-12;
 const std::filesystem::path wmm_coeff_2025_path{"../data/WMM2025.COF"};
+
+constexpr double factorial(int n)
+{
+    double res = 1.0;
+
+    for (int k = n; k > 1; k--)
+    {
+
+        res *= k;
+    }
+
+    return res;
+}
+
+constexpr double doubleFactorial(int n)
+{
+
+    double res = 1.0;
+
+    for (int k = n; k > 1; k -= 2)
+    {
+
+        res *= k;
+    }
+
+    return res;
+}
+
+constexpr double schmidtNormFactor(unsigned n, unsigned m)
+{
+
+    assert(n <= 12U && m <= n);
+
+    const double kroneckerdelta = (m == 0) ? 1.0 : 0.0;
+
+    const double expr_1 = 2.0 - kroneckerdelta;
+    const double numerator = factorial((n - m));
+    const double denominator = factorial((n + m));
+
+    return std::sqrt(expr_1 * numerator / denominator);
+}
+
+constexpr std::array<wmm_test::LegendreReference, 91> computeLegendrePiOver2Reference()
+{
+    std::array<wmm_test::LegendreReference, 91> res{};
+
+    for (size_t n = 0; n <= 12; n++)
+    {
+
+        for (size_t m = 0; m <= n; m++)
+        {
+
+            const std::size_t index = wmm::legendreIndex(n, m);
+            const bool isEven = (n + m) % 2 == 0U;
+            const double schmidtfactor = schmidtNormFactor(n, m);
+
+            if (isEven)
+            {
+
+                const double expr1 = std::pow(-1.0, (n - m) / 2.0);
+
+                const double numerator = doubleFactorial(static_cast<int>(n + m) - 1);
+                const double denominator = doubleFactorial(static_cast<int>(n - m));
+
+                res[index].value = schmidtfactor * expr1 * numerator / denominator;
+                res[index].derivative = 0.0;
+            }
+            else
+            {
+                const double expr1 = std::pow(-1.0, (n - m + 1.0) / 2.0);
+                const double numerator = doubleFactorial(static_cast<int>(n + m));
+                const double denominator = doubleFactorial(static_cast<int>(n - m) - 1);
+
+                res[index].value = 0.0;
+                res[index].derivative = schmidtfactor * expr1 * numerator / denominator;
+            }
+        }
+    }
+
+    return res;
+}
+
 } // namespace
 
 TEST(WmmModelTest, CoeffLoadedWithoutError)
@@ -175,27 +258,134 @@ TEST(LegendreTest, ComputeLegendreThetaAsPiOver4RefScipy)
         EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
         EXPECT_NEAR(res[i].derivative, expected[i].derivative, near_error2);
     }
-
-    std::cout << "Hello breakpoint\n";
 }
 
-TEST(LegendreTest, ComputeLegendreThetaAsZeroEqualsNorthpole)
+TEST(LegendreTest, ComputeLegendreThetaAsZeroEqualsNorthpoleManualFirstItems)
 {
     const double colatitude_rad = 0.0;
 
-    // const auto& expected = wmm_test::kLegendrePiOver4;
     const auto res = wmm::computeLegendreFunctions(colatitude_rad);
 
     const auto p00_index = wmm::legendreIndex(0U, 0U);
+    const auto p10_index = wmm::legendreIndex(1U, 0U);
+
+    const auto p11_index = wmm::legendreIndex(1U, 1U);
+    const auto p20_index = wmm::legendreIndex(2U, 0U);
+
     const auto p21_index = wmm::legendreIndex(2U, 1U);
+    const auto p22_index = wmm::legendreIndex(2U, 2U);
+
+    EXPECT_NEAR(res[p00_index].value, 1.0, near_error2);
+    EXPECT_NEAR(res[p00_index].derivative, 0.0, near_error2);
+
+    EXPECT_NEAR(res[p10_index].value, 1.0, near_error2);
+    EXPECT_NEAR(res[p10_index].derivative, 0.0, near_error2);
+
+    EXPECT_NEAR(res[p11_index].value, 0.0, near_error2);
+    EXPECT_NEAR(res[p11_index].derivative, 1.0, near_error2);
+
+    EXPECT_NEAR(res[p20_index].value, 1.0, near_error2);
+    EXPECT_NEAR(res[p20_index].derivative, 0.0, near_error2);
+
+    EXPECT_NEAR(res[p21_index].value, 0.0, near_error2);
     EXPECT_NEAR(res[p21_index].derivative, std::sqrt(3.0), near_error2);
 
-    // for (std::size_t i = 0; i < res.size(); ++i)
-    // {
+    EXPECT_NEAR(res[p22_index].value, 0.0, near_error2);
+    EXPECT_NEAR(res[p22_index].derivative, 0.0, near_error2);
+}
 
-    //     EXPECT_NEAR(res[i].value, expected[i].value, near_error2);
-    //     EXPECT_NEAR(res[i].derivative, expected[i].derivative, near_error2);
-    // }
+TEST(LegendreTest, ComputeLegendreThetaAsZeroEqualsNorthpoleAllItems)
+{
+    const double colatitude_rad = 0.0;
 
-    std::cout << "Hello breakpoint\n";
+    const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    for (unsigned n = 0U; n <= 12; ++n)
+    {
+        for (unsigned m = 0U; m <= n; ++m)
+        {
+            const unsigned index = wmm::legendreIndex(n, m);
+            const double expected_value = (m == 0U) ? 1.0 : 0.0;
+            const double expected_der = (m == 1U) ? std::sqrt(n * (n + 1) / 2.0) : 0.0;
+
+            // check value
+            EXPECT_NEAR(res[index].value, expected_value, near_error2) << "n=" << n << ", m=" << m;
+            // check derivative
+            EXPECT_NEAR(res[index].derivative, expected_der, near_error2)
+                << "n=" << n << ", m=" << m;
+            ;
+        }
+    }
+}
+
+TEST(DoubleFactorialTest, DoubleFactorialOfMinusOneReturnsPlusOne)
+{
+    EXPECT_DOUBLE_EQ(doubleFactorial(static_cast<int>(-1)), 1.0);
+}
+
+TEST(LegendreTest, ComputeLegendreThetaAsPiOver2RefAnalyticWithExplicitSchmidtFactor)
+{
+    const double colatitude_rad = std::numbers::pi / 2.0;
+
+    const auto& expected = computeLegendrePiOver2Reference();
+    const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    for (std::size_t i = 0; i < res.size(); ++i)
+    {
+
+        EXPECT_NEAR(res[i].value, expected[i].value, near_error2) << "i=" << i;
+
+        EXPECT_NEAR(res[i].derivative, expected[i].derivative, near_error2) << "i=" << i;
+    }
+}
+
+TEST(LegendreTest, ComputeLegendreThetaAsPiEqualsSouthpoleAllItems)
+{
+    const double colatitude_rad = std::numbers::pi;
+
+    const auto res = wmm::computeLegendreFunctions(colatitude_rad);
+
+    for (unsigned n = 0U; n <= 12; ++n)
+    {
+        for (unsigned m = 0U; m <= n; ++m)
+        {
+            const unsigned index = wmm::legendreIndex(n, m);
+
+            const double expr1 = (n % 2U == 0U) ? 1.0 : -1.0;
+            const double expected_value = (m == 0U) ? expr1 : 0.0;
+            const double expected_der = (m == 1U) ? expr1 * std::sqrt(n * (n + 1) / 2.0) : 0.0;
+
+            // check value
+            EXPECT_NEAR(res[index].value, expected_value, near_error2) << "n=" << n << ", m=" << m;
+            // check derivative
+            EXPECT_NEAR(res[index].derivative, expected_der, near_error2)
+                << "n=" << n << ", m=" << m;
+        }
+    }
+}
+
+TEST(LegendreTest, SymmetryAtPiOverThree)
+{
+    const double colatitude_rad1 = std::numbers::pi / 3.0;
+    const double colatitude_rad2 = std::numbers::pi - colatitude_rad1;
+
+    const auto res1 = wmm::computeLegendreFunctions(colatitude_rad1);
+    const auto res2 = wmm::computeLegendreFunctions(colatitude_rad2);
+
+    for (unsigned n = 0U; n <= 12; ++n)
+    {
+        for (unsigned m = 0U; m <= n; ++m)
+        {
+            const unsigned index = wmm::legendreIndex(n, m);
+
+            const double sign = ((n + m) % 2U == 0U) ? 1.0 : -1.0;
+
+            // check value
+            EXPECT_NEAR(res1[index].value, sign * res2[index].value, near_error2)
+                << "n=" << n << ", m=" << m;
+            // check derivative
+            EXPECT_NEAR(res1[index].derivative, -sign * res2[index].derivative, near_error2)
+                << "n=" << n << ", m=" << m;
+        }
+    }
 }
