@@ -3,6 +3,7 @@
 #include "wmm_coefficients.hpp"
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -25,17 +26,31 @@ class WmmModel
     std::array<WmmCoefficients, mcoeff_count> mwmm_coeffs{};
 
     // Expected header fields
-    static constexpr double mmodel_epoch{2025.0};
     static constexpr std::string_view mmodel_name{"WMM-2025"};
     static constexpr std::string_view mmodel_date{"11/13/2024"};
 
   public:
+    static constexpr double mmodel_epoch{2025.0};
     explicit WmmModel(const std::filesystem::path& coefficient_file);
+
     static std::array<WmmCoefficients, mcoeff_count>
     loadCoefficients(const std::filesystem::path& coefficient_file);
 
     static constexpr std::size_t public_mcoeff_count{mcoeff_count};
     static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};
+
+    [[nodiscard]] const std::array<WmmCoefficients, mcoeff_count>& coefficients() const noexcept;
 };
+
+namespace detail
+{
+
+constexpr std::size_t coefficientIndex(const std::size_t n, const std::size_t m)
+{
+    assert(n >= 1 && n <= WmmModel::public_mmaxsh_deg && m <= n);
+
+    return ((n * (n + 1) / 2) + (m + 1));
+}
+} // namespace detail
 
 } // namespace wmm

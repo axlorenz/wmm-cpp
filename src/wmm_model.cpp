@@ -185,4 +185,9 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
     return coefficients;
 }
 
+const std::array<WmmCoefficients, WmmModel::mcoeff_count>& WmmModel::coefficients() const noexcept
+{
+    return mwmm_coeffs;
+}
+
 } // namespace wmm
