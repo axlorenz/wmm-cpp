@@ -1,7 +1,6 @@
 #include "magnetic_field.hpp"
 #include "coordinate_transformations.hpp"
 #include "legendre.hpp"
-#include "wgs84.hpp"
 #include "wmm_coefficients.hpp"
 #include "wmm_model.hpp"
 
@@ -64,7 +63,7 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
     double magnetic_field_colatitude_sph_nt{};
     double magnetic_field_longitude_sph_nt{};
 
-    const double ratio = wgs84::a_m / radius_m;
+    const double ratio = WmmModel::reference_radius_m / radius_m;
     double radial_power = ratio * ratio;
 
     for (std::size_t index_n = 1;

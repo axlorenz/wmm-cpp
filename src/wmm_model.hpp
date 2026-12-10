@@ -38,6 +38,7 @@ class WmmModel
 
     static constexpr std::size_t public_mcoeff_count{mcoeff_count};
     static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};
+    static constexpr double reference_radius_m{6371200.0};
 
     [[nodiscard]] const std::array<WmmCoefficients, mcoeff_count>& coefficients() const noexcept;
 };
