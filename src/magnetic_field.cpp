@@ -47,8 +47,11 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
     const double radius_m = spherical.radius_m;
     const double colat_rad = spherical.colatitude_rad;
     const double sin_colat = std::sin(colat_rad);
+    const double cos_colat = std::cos(colat_rad);
+
     const double lon_rad = spherical.longitude_rad;
-    // const double sin_lon = std::sin(lon_rad);
+
+    constexpr double pole_tolerance{1.0e-10};
 
     const auto& coeffs = model.coefficients();
 
@@ -95,14 +98,29 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
                 (-1.0) * radial_factor * londepfact * legendre_derivative;
 
             // compute B_lambda
-            if ((sin_colat != 0.0) && index_m != 0)
+            if (std::abs(sin_colat) > pole_tolerance)
             {
-                const double lambda_expr = static_cast<double>(index_m) *
-                                           (time_coeff_g * precomp_lontable[sin_index][index_m] -
-                                            time_coeff_h * precomp_lontable[cos_index][index_m]);
+                if (index_m != 0)
+                {
+                    const double lambda_expr =
+                        static_cast<double>(index_m) *
+                        (time_coeff_g * precomp_lontable[sin_index][index_m] -
+                         time_coeff_h * precomp_lontable[cos_index][index_m]);
+
+                    magnetic_field_longitude_sph_nt +=
+                        radial_factor * lambda_expr * legendre_value / sin_colat;
+                }
+            }
+            else if (index_m == 1)
+            {
+                const double lambda_expr = time_coeff_g * precomp_lontable[sin_index][1] -
+                                           time_coeff_h * precomp_lontable[cos_index][1];
 
                 magnetic_field_longitude_sph_nt +=
-                    radial_factor * lambda_expr * legendre_value / sin_colat;
+                    radial_factor * lambda_expr * legendre_derivative * cos_colat;
+            }
+            else
+            {
             }
         }
     }
