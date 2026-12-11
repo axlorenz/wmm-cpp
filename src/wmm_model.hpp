@@ -50,8 +50,13 @@ constexpr std::size_t coefficientIndex(const std::size_t n, const std::size_t m)
 {
     assert(n >= 1 && n <= WmmModel::public_mmaxsh_deg && m <= n);
 
-    return ((n * (n + 1) / 2) + (m + 1));
+    return ((n * (n + 1) / 2) + (m - 1));
 }
+
+static_assert(coefficientIndex(1, 0) == 0);
+static_assert(coefficientIndex(2, 0) == 2);
+static_assert(coefficientIndex(12, 12) == 89);
+
 } // namespace detail
 
 } // namespace wmm

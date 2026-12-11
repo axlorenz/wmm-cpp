@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <numbers>
 
 namespace wmm::detail
 {
@@ -13,6 +14,8 @@ namespace wmm::detail
 namespace
 {
 using LonTable = std::array<std::array<double, WmmModel::public_mmaxsh_deg + 1>, 2>;
+
+constexpr double nt_to_t = 1e-9;
 
 constexpr std::size_t sin_index{0U};
 constexpr std::size_t cos_index{1U};
@@ -30,14 +33,32 @@ LonTable buildLonTable(double lon_rad)
     return lontable;
 }
 
-} // namespace
-
 struct SphericalMagneticField
 {
     double radial_nt{};
     double colatitudinal_nt{};
     double eastward_nt{};
 };
+
+MagneticFieldNed sphericalToGeodeticNed(const SphericalMagneticField& field,
+                                        double geodetic_lat_rad, double geocentric_colat_rad)
+{
+
+    const double delta_rot_angle_rad =
+        geodetic_lat_rad - std::numbers::pi_v<double> / 2.0 + geocentric_colat_rad;
+    const double cos_delta_angle = std::cos(delta_rot_angle_rad);
+    const double sin_delta_angle = std::sin(delta_rot_angle_rad);
+
+    const double B_N_gd =
+        -field.colatitudinal_nt * cos_delta_angle + field.radial_nt * sin_delta_angle;
+    const double B_E_gd = field.eastward_nt;
+    const double B_D_gd =
+        -field.colatitudinal_nt * sin_delta_angle - field.radial_nt * cos_delta_angle;
+
+    return MagneticFieldNed{B_N_gd * nt_to_t, B_E_gd * nt_to_t, B_D_gd * nt_to_t};
+}
+
+} // namespace
 
 SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
                                                      const SphericalCoordinates& spherical,
@@ -129,3 +150,23 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
 }
 
 } // namespace wmm::detail
+
+wmm::MagneticFieldNed wmm::computeMagneticField(const WmmModel& model,
+                                                const GeodeticCoordinates& geodetic,
+                                                double decimal_year)
+{
+
+    // plausibility check of input params , ToDo
+
+    const double geodetic_lat_rad = geodetic.lat_deg * deg_to_rad;
+
+    const auto spheric_coords = geodeticToSpherical(geodetic);
+
+    const auto spheric_mag_field_nt =
+        detail::computeSphericalMagneticField(model, spheric_coords, decimal_year);
+
+    const auto geodetic_mag_field_ned_t = detail::sphericalToGeodeticNed(
+        spheric_mag_field_nt, geodetic_lat_rad, spheric_coords.colatitude_rad);
+
+    return geodetic_mag_field_ned_t;
+}
