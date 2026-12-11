@@ -2,6 +2,7 @@
 #include "date_utils.hpp"
 #include "legendre.hpp"
 #include "legendre_reference_pi_over_4.hpp"
+#include "magnetic_field.hpp"
 #include "wgs84.hpp"
 #include "wmm_model.hpp"
 
@@ -14,11 +15,15 @@
 #include <iostream>
 #include <numbers>
 #include <stdexcept>
+#include <string>
 
 namespace
 {
 constexpr auto near_error = 1e-10;
 constexpr auto near_error2 = 1e-12;
+
+constexpr double nt_to_t = 1e-9;
+
 const std::filesystem::path wmm_coeff_2025_path{"../data/WMM2025.COF"};
 
 constexpr double factorial(int n)
@@ -388,4 +393,32 @@ TEST(LegendreTest, SymmetryAtPiOverThree)
                 << "n=" << n << ", m=" << m;
         }
     }
+}
+
+TEST(MagneticFieldTest, MatchesWmm2025ReferenceSingleCoord)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{0.0, 21.0, 18000.0};
+
+    const auto field = wmm::computeMagneticField(model, position, 2025.0);
+
+    const double B_N_expected_nt = 29274.811882;
+    const double B_E_expected_nt = 659.800118;
+    const double B_D_expected_nt = -14316.722540;
+
+    const std::string north_t_text = std::format("B_N_computed: {:.10f}, B_N_ref: {:.10f} \n",
+                                                 field.north_t, B_N_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.north_t, B_N_expected_nt * nt_to_t, near_error) << north_t_text;
+
+    const std::string east_t_text = std::format("B_E_computed: {:.10f}, B_E_ref: {:.10f} \n",
+                                                field.east_t, B_E_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.east_t, B_E_expected_nt * nt_to_t, near_error) << east_t_text;
+
+    const std::string down_t_text = std::format("B_D_computed: {:.10f}, B_D_ref: {:.10f} \n",
+                                                field.down_t, B_D_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.down_t, B_D_expected_nt * nt_to_t, near_error) << down_t_text;
 }
