@@ -10,12 +10,17 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
 #include <format>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <iostream>
+#include <limits>
 #include <numbers>
+#include <sstream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -24,7 +29,103 @@ constexpr auto near_error2 = 1e-12;
 
 constexpr double nt_to_t = 1e-9;
 
-const std::filesystem::path wmm_coeff_2025_path{"../data/WMM2025.COF"};
+constexpr double km_to_m = 1e3;
+
+constexpr size_t dummy_size_testrefvals = 11;
+
+const std::filesystem::path wmm_coeff_2025_path =
+    std::filesystem::path{WMM_TEST_DATA_DIR} / "WMM2025.COF";
+const std::filesystem::path wmm2025testvalues_path =
+    std::filesystem::path{WMM_TEST_DATA_DIR} / "WMM2025_TestValues.txt";
+
+struct WmmReference
+{
+    double decimalyear;
+    double altitude_km;
+    double latitude_deg;
+    double longitude_deg;
+    double north_nt;
+    double east_nt;
+    double down_nt;
+};
+
+class ParseError : public std::runtime_error
+{
+  public:
+    using std::runtime_error::runtime_error;
+};
+
+class RangeError : public std::runtime_error
+{
+  public:
+    using std::runtime_error::runtime_error;
+};
+
+template <std::size_t N> std::istream& skip(std::istream& is)
+{
+    std::string dummy;
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        if (!(is >> dummy))
+        {
+            break;
+        }
+    }
+    return is;
+}
+
+std::vector<WmmReference> loadWmmReferences(const std::filesystem::path& file_path)
+{
+
+    std::ifstream fileinput{file_path};
+
+    if (!fileinput.is_open())
+    {
+        throw std::runtime_error("Can't open wmm 2025 reference value file " + file_path.string());
+    }
+
+    std::vector<WmmReference> refvalues{};
+    std::string line{};
+
+    std::size_t line_number{0};
+    std::string extra{};
+
+    while (std::getline(fileinput, line))
+    {
+        ++line_number;
+
+        const auto first_char = line.find_first_not_of(" \t\r\n");
+
+        if (first_char == std::string::npos || line[first_char] == '#')
+        {
+            continue;
+        }
+
+        std::istringstream iss{line};
+        WmmReference sample{};
+        if (!(iss >> sample.decimalyear >> sample.altitude_km >> sample.latitude_deg >>
+              sample.longitude_deg >> skip<3> >> sample.north_nt >> sample.east_nt >>
+              sample.down_nt >> skip<8>))
+        {
+            std::string msg = std::format(
+                "WMM 2025 test reference value parsing from file {} in line {} erroneous.",
+                file_path.string(), line_number);
+            throw ParseError(msg);
+        }
+
+        if (iss >> extra)
+        {
+            std::string msgextra = std::format(
+                "Unexpected extra field in WMM 2025 test reference value in file {} in line {}.",
+                file_path.string(), line_number);
+            throw ParseError(msgextra);
+        }
+
+        refvalues.push_back(sample);
+    }
+
+    return refvalues;
+}
 
 constexpr double factorial(int n)
 {
@@ -421,4 +522,32 @@ TEST(MagneticFieldTest, MatchesWmm2025ReferenceSingleCoord)
                                                 field.down_t, B_D_expected_nt * nt_to_t);
 
     EXPECT_NEAR(field.down_t, B_D_expected_nt * nt_to_t, near_error) << down_t_text;
+}
+
+TEST(MagneticFieldTest, MatchesWmm2025ReferenceAllItems)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const auto refvalues = loadWmmReferences(wmm2025testvalues_path);
+
+    EXPECT_EQ(refvalues.size(), 100);
+
+    for (std::size_t i = 0; const auto& reference : refvalues)
+    {
+        ++i;
+
+        SCOPED_TRACE(std::format("ItemNo.={}, DecimalYear={}, RefLat={}, RefLon={}", i,
+                                 reference.decimalyear, reference.latitude_deg,
+                                 reference.longitude_deg));
+
+        const wmm::GeodeticCoordinates position{reference.latitude_deg, reference.longitude_deg,
+                                                (reference.altitude_km * km_to_m)};
+
+        const auto computed_mag_field =
+            wmm::computeMagneticField(model, position, reference.decimalyear);
+
+        EXPECT_NEAR(computed_mag_field.north_t, reference.north_nt * nt_to_t, near_error);
+        EXPECT_NEAR(computed_mag_field.east_t, reference.east_nt * nt_to_t, near_error);
+        EXPECT_NEAR(computed_mag_field.down_t, reference.down_nt * nt_to_t, near_error);
+    }
 }

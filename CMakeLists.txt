@@ -41,6 +41,10 @@ if(BUILD_TESTING)
         tests/wmm_tests.cpp
     )
 
+    target_compile_definitions(wmm_tests PRIVATE 
+    WMM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    )
+
     target_link_libraries(wmm_tests
         PRIVATE
         wmm
@@ -49,7 +53,8 @@ if(BUILD_TESTING)
 
     target_include_directories(wmm_tests
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+    )
+
 
     include(GoogleTest)
     gtest_discover_tests(wmm_tests)
