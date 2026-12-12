@@ -50,10 +50,10 @@ MagneticFieldNed sphericalToGeodeticNed(const SphericalMagneticField& field,
     const double sin_delta_angle = std::sin(delta_rot_angle_rad);
 
     const double B_N_gd =
-        -field.colatitudinal_nt * cos_delta_angle + field.radial_nt * sin_delta_angle;
+        -field.colatitudinal_nt * cos_delta_angle - field.radial_nt * sin_delta_angle;
     const double B_E_gd = field.eastward_nt;
     const double B_D_gd =
-        -field.colatitudinal_nt * sin_delta_angle - field.radial_nt * cos_delta_angle;
+        field.colatitudinal_nt * sin_delta_angle - field.radial_nt * cos_delta_angle;
 
     return MagneticFieldNed{B_N_gd * nt_to_t, B_E_gd * nt_to_t, B_D_gd * nt_to_t};
 }
