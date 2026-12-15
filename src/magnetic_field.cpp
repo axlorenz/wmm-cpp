@@ -76,7 +76,7 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
     const auto& coeffs = model.coefficients();
 
     const LegendreValues legendre_vals = computeLegendreFunctions(colat_rad);
-    const double delta_time = decimal_year - WmmModel::mmodel_epoch;
+    const double delta_time = decimal_year - model.config().epoch;
 
     const auto precomp_lontable = buildLonTable(lon_rad);
 

@@ -1,6 +1,9 @@
 #pragma once
 
+#include "range.hpp"
+
 #include <numbers>
+#include <stdexcept>
 
 namespace wmm
 {
@@ -23,6 +26,24 @@ struct GeodeticCoordinates
     double lat_deg{};
     double lon_deg{};
     double height_ell_m{};
+
+    [[nodiscard]]
+    constexpr bool isValid() const noexcept
+    {
+        constexpr detail::Range<double> latitude_deg_range{-90.0, 90.0};
+        constexpr detail::Range<double> longitude_deg_range{-180.0, 180.0};
+
+        return latitude_deg_range.contains(lat_deg) && longitude_deg_range.contains(lon_deg) &&
+               detail::isvaluevalid<double>(height_ell_m);
+    }
+
+    constexpr void validate() const
+    {
+        if (!isValid())
+        {
+            throw std::invalid_argument{"Invalid geodetic coordinates"};
+        }
+    }
 };
 
 struct EcefCoordinates
@@ -34,9 +55,29 @@ struct EcefCoordinates
 
 struct SphericalCoordinates
 {
-    double radius_m;
-    double colatitude_rad;
-    double longitude_rad;
+    double radius_m{};
+    double colatitude_rad{};
+    double longitude_rad{};
+
+    [[nodiscard]]
+    constexpr bool isValid() const noexcept
+    {
+        constexpr detail::Range<double> colatitude_range{0.0, std::numbers::pi_v<double>};
+
+        constexpr detail::Range<double> longitude_range{-std::numbers::pi_v<double>,
+                                                        std::numbers::pi_v<double>};
+
+        return detail::isvaluevalid(radius_m) && radius_m > 0.0 &&
+               colatitude_range.contains(colatitude_rad) && longitude_range.contains(longitude_rad);
+    }
+
+    constexpr void validate() const
+    {
+        if (!isValid())
+        {
+            throw std::invalid_argument{"Invalid spherical coordinates"};
+        }
+    }
 };
 
 [[nodiscard]] EcefCoordinates geodeticToEcef(const GeodeticCoordinates& geodetic);

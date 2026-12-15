@@ -6,13 +6,14 @@
 #include <limits>
 #include <sstream>
 #include <stdexcept>
-#include <string>
 
 namespace wmm
 {
 
 namespace
 {
+
+constexpr detail::Range<double> epoch_range{1900.0, 2100.0};
 
 class ParseError : public std::runtime_error
 {
@@ -86,7 +87,10 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
 
     std::istringstream header_stream{line};
 
-    std::string header_fields[3] = {};
+    // ToDo change to std::array
+    // std::string header_fields[3] = {};
+    std::array<std::string, 3> header_fields = {};
+
     std::size_t counter{0U};
     for (std::string& i : header_fields)
     {
@@ -101,17 +105,29 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
 
     // 1. check mmodel_epoch using the static class function
 
-    if (!str_matches_double(header_fields[0], mmodel_epoch))
-    {
-        throw std::runtime_error(
-            std::format("Header field 1 '{}' is not '{:.1f}'.", header_fields[0], mmodel_epoch));
-    }
+    // if (!str_matches_double(header_fields[0], mmodel_epoch))
+    // {
+    //     throw std::runtime_error(
+    //         std::format("Header field 1 '{}' is not '{:.1f}'.", header_fields[0], mmodel_epoch));
+    // }
+
+    mconfig.epoch = parseCoefficient(header_fields[0], epoch_range.min, epoch_range.max);
 
     // 2. check mmodel_name
-    if (header_fields[1] != mmodel_name)
+
+    mconfig.model_name = header_fields[1];
+
+    // if (header_fields[1] != mmodel_name)
+    // {
+    //     throw std::runtime_error(
+    //         std::format("Header field 2 '{}' is not '{}'.", header_fields[1], mmodel_name));
+    // }
+
+    const unsigned int epoch_uint = static_cast<unsigned int>(mconfig.epoch);
+    if (mconfig.model_name.find(std::to_string(epoch_uint)) == std::string::npos)
     {
-        throw std::runtime_error(
-            std::format("Header field 2 '{}' is not '{}'.", header_fields[1], mmodel_name));
+        throw std::runtime_error{std::format("WMM Model Name: {} doenst contain Epoch-String '{}'.",
+                                             mconfig.model_name, epoch_uint)};
     }
 
     // 3. check mmodel_date, commented out, for now, might be used later
@@ -188,6 +204,11 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
 const std::array<WmmCoefficients, WmmModel::mcoeff_count>& WmmModel::coefficients() const noexcept
 {
     return mwmm_coeffs;
+}
+
+const WmmModelCfg& WmmModel::config() const noexcept
+{
+    return mconfig;
 }
 
 } // namespace wmm

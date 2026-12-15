@@ -218,7 +218,8 @@ TEST(WmmModelTest, CoeffLoadedWithoutError)
 
 TEST(WmmModelTest, CoefficientsLoadedCorrectly)
 {
-    const auto coeffs = wmm::WmmModel::loadCoefficients(wmm_coeff_2025_path);
+    wmm::WmmModel wmm_model{wmm_coeff_2025_path};
+    const auto coeffs = wmm_model.loadCoefficients(wmm_coeff_2025_path);
 
     EXPECT_EQ(coeffs.at(11).mdegree, 4U);
     EXPECT_EQ(coeffs.at(16).morder, 2U);

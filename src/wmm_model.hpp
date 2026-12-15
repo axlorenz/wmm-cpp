@@ -1,5 +1,6 @@
 #pragma once
 
+#include "range.hpp"
 #include "wmm_coefficients.hpp"
 
 #include <array>
@@ -7,40 +8,62 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 namespace wmm
 {
 
+struct WmmModelCfg
+{
+    static constexpr unsigned max_degree = 12;
+
+    static constexpr std::size_t coeff_count = max_degree * (max_degree + 3) / 2;
+
+    static constexpr double epoch_length_y = 5.0;
+
+    static constexpr detail::Range<double> height_limits{-1000.0, 850000.0};
+
+    double epoch{};
+    std::string model_name{};
+};
+
 class WmmModel
 {
   private:
+    WmmModelCfg mconfig{};
+
     static bool str_matches_double(std::string_view sv, double expected) noexcept;
 
-    static constexpr std::uint8_t mmaxsh_deg{12};
+    static constexpr std::uint8_t mmaxsh_deg{WmmModelCfg::max_degree};
 
-    static constexpr std::size_t mcoeff_count{mmaxsh_deg * (mmaxsh_deg + 3) / 2};
+    // static constexpr std::size_t mcoeff_count{mmaxsh_deg * (mmaxsh_deg + 3) / 2};
+
+    static constexpr std::size_t mcoeff_count{WmmModelCfg::coeff_count};
 
     static_assert(mcoeff_count == 90, "WMM2025 must contain 90 coefficients");
 
     std::array<WmmCoefficients, mcoeff_count> mwmm_coeffs{};
 
     // Expected header fields
-    static constexpr std::string_view mmodel_name{"WMM-2025"};
-    static constexpr std::string_view mmodel_date{"11/13/2024"};
+    // static constexpr std::string_view mmodel_name{"WMM-2025"};
+    // static constexpr std::string_view mmodel_date{"11/13/2024"};
 
   public:
-    static constexpr double mmodel_epoch{2025.0};
+    // static constexpr double mmodel_epoch{2025.0};
     explicit WmmModel(const std::filesystem::path& coefficient_file);
 
-    static std::array<WmmCoefficients, mcoeff_count>
+    [[nodiscard]] std::array<WmmCoefficients, mcoeff_count>
     loadCoefficients(const std::filesystem::path& coefficient_file);
 
     static constexpr std::size_t public_mcoeff_count{mcoeff_count};
     static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};
+
     static constexpr double reference_radius_m{6371200.0};
 
     [[nodiscard]] const std::array<WmmCoefficients, mcoeff_count>& coefficients() const noexcept;
+
+    [[nodiscard]] const WmmModelCfg& config() const noexcept;
 };
 
 namespace detail
