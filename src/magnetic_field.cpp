@@ -1,12 +1,16 @@
 #include "magnetic_field.hpp"
 #include "coordinate_transformations.hpp"
 #include "legendre.hpp"
+#include "range.hpp"
 #include "wmm_coefficients.hpp"
 #include "wmm_model.hpp"
 
 #include <array>
 #include <cmath>
+#include <format>
 #include <numbers>
+#include <stdexcept>
+#include <string>
 
 namespace wmm::detail
 {
@@ -14,6 +18,28 @@ namespace wmm::detail
 namespace
 {
 using LonTable = std::array<std::array<double, WmmModel::public_mmaxsh_deg + 1>, 2>;
+
+[[nodiscard]] bool isdatevalidforwmmmodel(const double decimaldate, const WmmModel& model)
+{
+    const Range<double> wmmdaterange{model.config().epoch,
+                                     model.config().epoch + model.config().epoch_length_y};
+
+    return wmmdaterange.contains(decimaldate);
+}
+
+void validatedateforwmmmodel(const double decimaldate, const WmmModel& model)
+{
+    const auto& datemin = model.config().epoch;
+    const auto datemax = datemin + model.config().epoch_length_y;
+
+    if (!isdatevalidforwmmmodel(decimaldate, model))
+    {
+        const std::string msg =
+            std::format("Date: {:.3f} is out of wmm model range [{:.3f},{:.3f}].", decimaldate,
+                        datemin, datemax);
+        throw std::out_of_range(msg);
+    }
+}
 
 constexpr double nt_to_t = 1e-9;
 
@@ -139,9 +165,6 @@ SphericalMagneticField computeSphericalMagneticField(const WmmModel& model,
                 magnetic_field_longitude_sph_nt +=
                     radial_factor * lambda_expr * legendre_derivative * cos_colat;
             }
-            else
-            {
-            }
         }
     }
 
@@ -156,7 +179,23 @@ wmm::MagneticFieldNed wmm::computeMagneticField(const WmmModel& model,
                                                 double decimal_year)
 {
 
-    // plausibility check of input params , ToDo
+    // plausibility check of input params
+
+    // plausibility for geodetic coords incl. height
+    geodetic.validate();
+
+    // plausibility for ellipsoidal height in respect to height bounds of wmm model
+    if (!model.config().height_limits.contains(geodetic.height_ell_m))
+    {
+        const auto& height_limits = model.config().height_limits;
+        const std::string msg =
+            std::format("Height[m]: {:.3f} is out of wmm model range [{:.3f},{:.3f}].",
+                        geodetic.height_ell_m, height_limits.min, height_limits.max);
+        throw std::out_of_range(msg);
+    }
+
+    // plausibility for decimal_year in respect to time bounds of wmm model
+    detail::validatedateforwmmmodel(decimal_year, model);
 
     const double geodetic_lat_rad = geodetic.lat_deg * deg_to_rad;
 
