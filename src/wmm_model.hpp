@@ -26,6 +26,7 @@ struct WmmModelCfg
 
     double epoch{};
     std::string model_name{};
+    std::string publication_date{};
 };
 
 class WmmModel
@@ -44,6 +45,8 @@ class WmmModel
     static_assert(mcoeff_count == 90, "WMM2025 must contain 90 coefficients");
 
     std::array<WmmCoefficients, mcoeff_count> mwmm_coeffs{};
+
+    [[nodiscard]] static WmmModelCfg parseheader(const std::string& header_line);
 
     // Expected header fields
     // static constexpr std::string_view mmodel_name{"WMM-2025"};

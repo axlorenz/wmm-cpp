@@ -1,6 +1,7 @@
 #include "wmm_model.hpp"
 
 #include <charconv>
+#include <cmath>
 #include <format>
 #include <fstream>
 #include <limits>
@@ -14,6 +15,7 @@ namespace
 {
 
 constexpr detail::Range<double> epoch_range{1900.0, 2100.0};
+constexpr auto prefix_model_name = "WMM-";
 
 class ParseError : public std::runtime_error
 {
@@ -27,7 +29,8 @@ class RangeError : public std::runtime_error
     using std::runtime_error::runtime_error;
 };
 
-template <typename T> T parseCoefficient(std::string_view text, T min, T max)
+template <typename T>
+T parseCoefficient(std::string_view text, T min, T max, std::string_view name = "Coefficient")
 {
     if (min > max)
     {
@@ -41,18 +44,60 @@ template <typename T> T parseCoefficient(std::string_view text, T min, T max)
     // check parse error
     if (ec != std::errc() || ptr != (text.data() + text.size()))
     {
-        throw ParseError(std::format("Invalid number format: '{}'", text));
+        throw ParseError(std::format("{}: Invalid number format: '{}'", name, text));
     }
 
     if (!(min <= value && value <= max))
     {
-        throw RangeError(std::format("Value {} out of range [{}, {}]", value, min, max));
+        throw RangeError(std::format("{}: value {} out of range [{}, {}]", name, value, min, max));
     }
 
     return value;
 }
 
 } // namespace
+
+WmmModelCfg WmmModel::parseheader(const std::string& header_line)
+{
+    WmmModelCfg wmm_cfg{};
+
+    std::string epoch_str;
+    std::string model_name;
+    std::string publication_date;
+
+    std::istringstream iss{header_line};
+
+    if (!(iss >> epoch_str >> model_name))
+    {
+        throw std::runtime_error("Invalid WMM header: " + header_line);
+    }
+
+    wmm_cfg.epoch = parseCoefficient(epoch_str, epoch_range.min, epoch_range.max, "Epoch");
+
+    if (std::trunc(wmm_cfg.epoch) != wmm_cfg.epoch)
+    {
+        throw ParseError(std::format("WMM epoch must be an integer year: {:.1f}", wmm_cfg.epoch));
+    }
+
+    const std::string expected_model_name =
+        prefix_model_name + std::to_string(static_cast<unsigned int>(wmm_cfg.epoch));
+
+    if (model_name != expected_model_name)
+    {
+        throw std::runtime_error{std::format(
+            "WMM Model Name from header line= '{}' is not equal to expected string '{}'.",
+            model_name, expected_model_name)};
+    }
+
+    wmm_cfg.model_name = model_name;
+
+    if (iss >> publication_date)
+    {
+        wmm_cfg.publication_date = publication_date;
+    }
+
+    return wmm_cfg;
+}
 
 WmmModel::WmmModel(const std::filesystem::path& coefficient_file)
     : mwmm_coeffs(loadCoefficients(coefficient_file))
@@ -85,64 +130,22 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
         throw std::runtime_error("Missing WMM coefficient file header");
     }
 
-    std::istringstream header_stream{line};
-
-    // ToDo change to std::array
-    // std::string header_fields[3] = {};
-    std::array<std::string, 3> header_fields = {};
-
-    std::size_t counter{0U};
-    for (std::string& i : header_fields)
-    {
-        ++counter;
-        if (!(header_stream >> i))
-            throw std::runtime_error(
-                std::format("Header error: missing anticipated field '{}' in line '{}'.",
-                            std::to_string(counter), line));
-    }
-
-    // check header
-
-    // 1. check mmodel_epoch using the static class function
-
-    // if (!str_matches_double(header_fields[0], mmodel_epoch))
-    // {
-    //     throw std::runtime_error(
-    //         std::format("Header field 1 '{}' is not '{:.1f}'.", header_fields[0], mmodel_epoch));
-    // }
-
-    mconfig.epoch = parseCoefficient(header_fields[0], epoch_range.min, epoch_range.max);
-
-    // 2. check mmodel_name
-
-    mconfig.model_name = header_fields[1];
-
-    // if (header_fields[1] != mmodel_name)
-    // {
-    //     throw std::runtime_error(
-    //         std::format("Header field 2 '{}' is not '{}'.", header_fields[1], mmodel_name));
-    // }
-
-    const unsigned int epoch_uint = static_cast<unsigned int>(mconfig.epoch);
-    if (mconfig.model_name.find(std::to_string(epoch_uint)) == std::string::npos)
-    {
-        throw std::runtime_error{std::format("WMM Model Name: {} doenst contain Epoch-String '{}'.",
-                                             mconfig.model_name, epoch_uint)};
-    }
-
-    // 3. check mmodel_date, commented out, for now, might be used later
-    // if(header_fields[2] != mmodel_date)
-    // {
-    //     throw std::runtime_error(
-    //         std::format("Header field 3 '{}' is not '{}'.", header_fields[2], mmodel_date)
-    //     );
-    // }
+    mconfig = parseheader(line);
 
     std::array<WmmCoefficients, mcoeff_count> coefficients{};
     std::string n, m, g, h, g_dot, h_dot, extra;
 
+    int expected_n = 1;
+    int expected_m = 0;
+
     for (auto& coefficient : coefficients)
     {
+        if (expected_m > expected_n)
+        {
+            ++expected_n;
+            expected_m = 0;
+        }
+
         if (!std::getline(input, line))
         {
             throw ParseError("Missing WMM coefficient record.");
@@ -163,8 +166,8 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
         }
 
         // Parse and validate n and m
-        int n_parsed_int = parseCoefficient(n, 1, 12);
-        int m_parsed_int = parseCoefficient(m, 0, n_parsed_int);
+        int n_parsed_int = parseCoefficient(n, expected_n, expected_n, "Degree");
+        int m_parsed_int = parseCoefficient(m, expected_m, expected_m, "Order");
 
         // Parse and validate g, h, g_dot, h_dot
         double g_parsed = parseCoefficient(g, std::numeric_limits<double>::lowest(),
@@ -185,6 +188,8 @@ WmmModel::loadCoefficients(const std::filesystem::path& coefficient_file)
 
         coefficient.mg_dot_nt_y = g_dot_parsed;
         coefficient.mh_dot_nt_y = h_dot_parsed;
+
+        ++expected_m;
     }
 
     // Validate next two termination lines contianing '999...9'
