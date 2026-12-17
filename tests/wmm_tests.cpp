@@ -552,3 +552,132 @@ TEST(MagneticFieldTest, MatchesWmm2025ReferenceAllItems)
         EXPECT_NEAR(computed_mag_field.down_t, reference.down_nt * nt_to_t, near_error);
     }
 }
+
+TEST(MagneticFieldTest, ThrowsInvalidArgumentLatitudeInvalid)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position_invalid_lat{91.0, 21.0, 500.0};
+
+    EXPECT_THROW(const auto dummy = wmm::computeMagneticField(model, position_invalid_lat, 2025.0),
+                 std::invalid_argument);
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeHeightIsTooLarge)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const double height_too_large = 850001.0;
+
+    const wmm::GeodeticCoordinates position_invalid_height{14.0, 21.0, height_too_large};
+
+    EXPECT_THROW(const auto dummy =
+                     wmm::computeMagneticField(model, position_invalid_height, 2025.0),
+                 std::out_of_range);
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeHeightIsTooLow)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const double height_too_low = -1001.0;
+
+    const wmm::GeodeticCoordinates position_invalid_height{14.0, 21.0, height_too_low};
+
+    EXPECT_THROW(const auto dummy =
+                     wmm::computeMagneticField(model, position_invalid_height, 2025.0),
+                 std::out_of_range);
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeDateTooLate)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position_valid{14.0, 21.0, 17.5};
+
+    const double time_out_of_model_range = 2030.1;
+
+    EXPECT_THROW(const auto dummy =
+                     wmm::computeMagneticField(model, position_valid, time_out_of_model_range),
+                 std::out_of_range);
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeDateTooEarly)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position_valid{14.0, 21.0, 17.5};
+
+    const double time_out_of_model_range = 2024.999;
+
+    EXPECT_THROW(const auto dummy =
+                     wmm::computeMagneticField(model, position_valid, time_out_of_model_range),
+                 std::out_of_range);
+}
+
+TEST(MagneticFieldTest, NoThrowDateIsMaxModelRange)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{14.0, 21.0, 17.5};
+
+    const double time_max_range = 2030.0;
+
+    const auto mag_field = wmm::computeMagneticField(model, position, time_max_range);
+
+    EXPECT_TRUE(std::isfinite(mag_field.north_t));
+    EXPECT_TRUE(std::isfinite(mag_field.east_t));
+    EXPECT_TRUE(std::isfinite(mag_field.down_t));
+}
+
+TEST(MagneticFieldTest, NoThrowHeightIsMaxModelRange)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{14.0, 21.0, 850000.0};
+
+    const double time = 2025.0;
+
+    const auto mag_field = wmm::computeMagneticField(model, position, time);
+
+    EXPECT_TRUE(std::isfinite(mag_field.north_t));
+    EXPECT_TRUE(std::isfinite(mag_field.east_t));
+    EXPECT_TRUE(std::isfinite(mag_field.down_t));
+}
+
+TEST(MagneticFieldTest, NoThrowHeightIsMinModelRange)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{14.0, 21.0, -1000.0};
+
+    const double time = 2025.0;
+
+    const auto mag_field = wmm::computeMagneticField(model, position, time);
+
+    EXPECT_TRUE(std::isfinite(mag_field.north_t));
+    EXPECT_TRUE(std::isfinite(mag_field.east_t));
+    EXPECT_TRUE(std::isfinite(mag_field.down_t));
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeWhenDateDecimalIsNan)
+{
+    const double decimal_year_nan = std::numeric_limits<double>::quiet_NaN();
+
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{14.0, 21.0, 17.5};
+
+    EXPECT_THROW(const auto dummy = wmm::computeMagneticField(model, position, decimal_year_nan),
+                 std::out_of_range);
+}
+
+TEST(MagneticFieldTest, ThrowsOutOfRangeWhenHeightIsInfinity)
+{
+    const wmm::WmmModel model{wmm_coeff_2025_path};
+
+    const wmm::GeodeticCoordinates position{14.0, 26.0, std::numeric_limits<double>::infinity()};
+
+    EXPECT_THROW(const auto dummy = wmm::computeMagneticField(model, position, 2026.0),
+                 std::invalid_argument);
+}
