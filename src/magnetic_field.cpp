@@ -1,9 +1,9 @@
-#include "magnetic_field.hpp"
+#include "wmm/magnetic_field.hpp"
 #include "coordinate_transformations.hpp"
 #include "legendre.hpp"
-#include "range.hpp"
-#include "wmm_coefficients.hpp"
-#include "wmm_model.hpp"
+#include "wmm/range.hpp"
+#include "wmm/wmm_coefficients.hpp"
+#include "wmm/wmm_model.hpp"
 
 #include <array>
 #include <cmath>

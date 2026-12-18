@@ -1,10 +1,10 @@
 #include "coordinate_transformations.hpp"
-#include "date_utils.hpp"
 #include "legendre.hpp"
 #include "legendre_reference_pi_over_4.hpp"
-#include "magnetic_field.hpp"
-#include "wgs84.hpp"
-#include "wmm_model.hpp"
+#include "wmm/date_utils.hpp"
+#include "wmm/magnetic_field.hpp"
+#include "wmm/wgs84.hpp"
+#include "wmm/wmm_model.hpp"
 
 #include <array>
 #include <chrono>
@@ -237,7 +237,7 @@ TEST(WmmModelTest, CoeffLoadedWithoutError)
 TEST(WmmModelTest, CoefficientsLoadedCorrectly)
 {
     wmm::WmmModel wmm_model{wmm_coeff_2025_path};
-    const auto coeffs = wmm_model.loadCoefficients(wmm_coeff_2025_path);
+    const auto coeffs = wmm_model.coefficients();
 
     EXPECT_EQ(coeffs.at(11).mdegree, 4U);
     EXPECT_EQ(coeffs.at(16).morder, 2U);

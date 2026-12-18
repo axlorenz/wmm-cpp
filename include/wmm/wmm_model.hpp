@@ -1,7 +1,7 @@
 #pragma once
 
-#include "range.hpp"
-#include "wmm_coefficients.hpp"
+#include "wmm/range.hpp"
+#include "wmm/wmm_coefficients.hpp"
 
 #include <array>
 #include <cassert>
@@ -38,8 +38,6 @@ class WmmModel
 
     static constexpr std::uint8_t mmaxsh_deg{WmmModelCfg::max_degree};
 
-    // static constexpr std::size_t mcoeff_count{mmaxsh_deg * (mmaxsh_deg + 3) / 2};
-
     static constexpr std::size_t mcoeff_count{WmmModelCfg::coeff_count};
 
     static_assert(mcoeff_count == 90, "WMM2025 must contain 90 coefficients");
@@ -48,16 +46,11 @@ class WmmModel
 
     [[nodiscard]] static WmmModelCfg parseheader(const std::string& header_line);
 
-    // Expected header fields
-    // static constexpr std::string_view mmodel_name{"WMM-2025"};
-    // static constexpr std::string_view mmodel_date{"11/13/2024"};
-
-  public:
-    // static constexpr double mmodel_epoch{2025.0};
-    explicit WmmModel(const std::filesystem::path& coefficient_file);
-
     [[nodiscard]] std::array<WmmCoefficients, mcoeff_count>
     loadCoefficients(const std::filesystem::path& coefficient_file);
+
+  public:
+    explicit WmmModel(const std::filesystem::path& coefficient_file);
 
     static constexpr std::size_t public_mcoeff_count{mcoeff_count};
     static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};

@@ -1,4 +1,4 @@
-#include "wmm_model.hpp"
+#include "wmm/wmm_model.hpp"
 
 #include <charconv>
 #include <cmath>

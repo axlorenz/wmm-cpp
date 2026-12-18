@@ -1,5 +1,5 @@
 #include "coordinate_transformations.hpp"
-#include "wgs84.hpp"
+#include "wmm/wgs84.hpp"
 
 #include <cmath>
 #include <stdexcept>

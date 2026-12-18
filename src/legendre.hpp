@@ -1,6 +1,6 @@
 #pragma once
 
-#include "wmm_model.hpp"
+#include "wmm/wmm_model.hpp"
 
 #include <array>
 #include <cassert>
