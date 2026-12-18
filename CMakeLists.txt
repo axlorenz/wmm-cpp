@@ -43,6 +43,7 @@ if(BUILD_TESTING)
 
     target_compile_definitions(wmm_tests PRIVATE 
     WMM_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data"
+    WMM_INVALID_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
     )
 
     target_link_libraries(wmm_tests

@@ -38,6 +38,24 @@ const std::filesystem::path wmm_coeff_2025_path =
 const std::filesystem::path wmm2025testvalues_path =
     std::filesystem::path{WMM_TEST_DATA_DIR} / "WMM2025_TestValues.txt";
 
+const std::filesystem::path invalid_coefficient_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "invalid_coefficient.COF";
+
+const std::filesystem::path invalid_degree_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "invalid_degree.COF";
+
+const std::filesystem::path invalid_epoch_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "invalid_epoch.COF";
+
+const std::filesystem::path invalid_terminator_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "invalid_terminator.COF";
+
+const std::filesystem::path model_mismatch_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "model_mismatch.COF";
+
+const std::filesystem::path WMM2030_sim_path =
+    std::filesystem::path{WMM_INVALID_TEST_DATA_DIR} / "WMM2030_sim.COF";
+
 struct WmmReference
 {
     double decimalyear;
@@ -680,4 +698,60 @@ TEST(MagneticFieldTest, ThrowsOutOfRangeWhenHeightIsInfinity)
 
     EXPECT_THROW(const auto dummy = wmm::computeMagneticField(model, position, 2026.0),
                  std::invalid_argument);
+}
+
+TEST(MagneticFieldTest, SimulatesWMM2030ReferenceSingleCoordEpochAndModelNameAndPubDate)
+{
+    const wmm::WmmModel model{WMM2030_sim_path};
+
+    const wmm::GeodeticCoordinates position{0.0, 21.0, 18000.0};
+
+    const auto field = wmm::computeMagneticField(model, position, 2030.0);
+
+    const double B_N_expected_nt = 29274.811882;
+    const double B_E_expected_nt = 659.800118;
+    const double B_D_expected_nt = -14316.722540;
+
+    const std::string north_t_text = std::format("B_N_computed: {:.10f}, B_N_ref: {:.10f} \n",
+                                                 field.north_t, B_N_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.north_t, B_N_expected_nt * nt_to_t, near_error) << north_t_text;
+
+    const std::string east_t_text = std::format("B_E_computed: {:.10f}, B_E_ref: {:.10f} \n",
+                                                field.east_t, B_E_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.east_t, B_E_expected_nt * nt_to_t, near_error) << east_t_text;
+
+    const std::string down_t_text = std::format("B_D_computed: {:.10f}, B_D_ref: {:.10f} \n",
+                                                field.down_t, B_D_expected_nt * nt_to_t);
+
+    EXPECT_NEAR(field.down_t, B_D_expected_nt * nt_to_t, near_error) << down_t_text;
+}
+
+TEST(MagneticFieldTest, InvalidCoefficientLeadsToParseErrorWhenLoadingCofFile)
+{
+
+    EXPECT_THROW(const wmm::WmmModel model{invalid_coefficient_path}, std::runtime_error);
+}
+
+TEST(MagneticFieldTest, ModelMismatchLeadsToRunTimeErrorWhenLoadingCofFile)
+{
+
+    EXPECT_THROW(const wmm::WmmModel model{model_mismatch_path}, std::runtime_error);
+}
+
+TEST(MagneticFieldTest, InvalidDegreeLeadsToRangeErrorWhenLoadingCofFile)
+{
+
+    EXPECT_THROW(const wmm::WmmModel model{invalid_degree_path}, std::runtime_error);
+}
+
+TEST(MagneticFieldTest, InvalidEpochLeadsToParseErrorWhenLoadingCofFile)
+{
+    EXPECT_THROW(const wmm::WmmModel model{invalid_epoch_path}, std::runtime_error);
+}
+
+TEST(MagneticFieldTest, InvalidTerminatorLeadsToParseErrorWhenLoadingCofFile)
+{
+    EXPECT_THROW(const wmm::WmmModel model{invalid_terminator_path}, std::runtime_error);
 }
