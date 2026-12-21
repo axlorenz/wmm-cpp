@@ -26,3 +26,18 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
+
+      - name: Install WMM package
+        run: cmake --install build --prefix "$GITHUB_WORKSPACE/install-test"
+
+      - name: Configure external consumer
+        run: |
+          cmake -S tests/consumer -B build-consumer \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$GITHUB_WORKSPACE/install-test"
+
+      - name: Build external consumer
+        run: cmake --build build-consumer --parallel
+
+      - name: Run consumer integration test
+        run: ./build-consumer/wmm_consumer
