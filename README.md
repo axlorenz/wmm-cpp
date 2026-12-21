@@ -1,99 +1,179 @@
 # wmm-cpp
 
-A lightweight, portable C++20 library for computing the Earth's magnetic field using the **World Magnetic Model (WMM2025)**.
+A lightweight, portable **C++20** library for evaluating the Earth's main magnetic field using the **World Magnetic Model 2025 (WMM2025)**.
 
-> **Status:** Early development. The WMM evaluation algorithm is not yet implemented.
+The library evaluates the magnetic field at a specified WGS84 geodetic position and decimal year, returning the field components in the local **North-East-Down (NED)** coordinate system in **tesla**.
 
 ## Features
 
-Planned features:
-
-- World Magnetic Model 2025 (WMM2025)
-- Geodetic coordinates based on WGS84
-- Magnetic field components in the local North-East-Down (NED) coordinate system
-- Magnetic field output in Tesla
-- Support for decimal-year dates
-- No external runtime dependencies
-- Static library for Linux and Windows
-- Numerical validation against official WMM reference data
+- WMM2025 spherical-harmonic magnetic-field evaluation.
+- WGS84 geodetic latitude, longitude, and ellipsoidal height inputs.
+- Local North-East-Down (NED) magnetic-field components in tesla.
+- Decimal-year date input, with a helper for converting calendar dates.
+- Official WMM2025 coefficient file distributed with the project.
+- Numerical tests against WMM reference data.
+- C++20 static library with CMake package installation and `find_package` support.
+- Builds on Linux with GCC and Clang, and on Windows with MSVC.
+- No external runtime dependencies beyond the C++ standard library.
 
 ## Requirements
 
-- C++20-compatible compiler
-- CMake 3.20 or newer
+- A C++20-compatible compiler (GCC, Clang, or MSVC).
+- CMake **3.20** or newer.
+- A CMake-supported build tool (for example, Ninja or Make).
 
-Supported build environments:
+The project's automated builds exercise GCC and Clang on Ubuntu and MSVC on Windows.
 
-- Linux: GCC or Clang
-- Windows: MSVC
+## Build and test
 
-## Build
+From the repository root:
 
 ```bash
 cmake -S . -B build
 cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
-Run the example:
+The project also provides a `wmm_cli` example target. On a typical single-configuration Linux build, run it with:
 
 ```bash
 ./build/wmm_cli
 ```
 
-The CLI currently prints a placeholder message.
+Executable paths may differ by generator and platform (for example, multi-configuration Visual Studio builds).
 
-## Planned API
+## Install
 
-The magnetic field will be represented as:
+Install the library, public headers, CMake package configuration, and coefficient data to a chosen prefix:
+
+```bash
+cmake -S . -B build
+cmake --build build
+cmake --install build --prefix "$PWD/install"
+```
+
+A typical installation includes:
+
+```text
+install/
+├── include/wmm/          # Public C++ headers
+├── lib/libwmm.a          # Static library (platform-dependent filename)
+├── lib/cmake/wmm/        # CMake package files
+└── share/wmm/WMM2025.COF
+```
+
+The exact library filename and install directories can vary by platform and CMake configuration.
+
+### Use from another CMake project
+
+In the consuming project's `CMakeLists.txt`:
+
+```cmake
+cmake_minimum_required(VERSION 3.20)
+project(wmm_example LANGUAGES CXX)
+
+add_executable(wmm_example main.cpp)
+find_package(wmm CONFIG REQUIRED)
+target_link_libraries(wmm_example PRIVATE wmm::wmm)
+
+# Pass the installed coefficient directory to the application.
+target_compile_definitions(wmm_example PRIVATE
+    WMM_DEFAULT_COEFF_DIR="${WMM_COEFF_DIR}"
+)
+```
+
+Configure the consumer with the installation prefix:
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/wmm/install
+cmake --build build
+```
+
+`WMM_COEFF_DIR` is provided by the installed CMake package. The library's `resolveCoefficientPath` helper also supports a runtime environment-variable override named `WMM_COEFF_DIR`.
+
+## C++ usage
 
 ```cpp
-namespace wmm {
+#include <iostream>
 
-struct MagneticFieldNed
+#include <wmm/coefficient_path.hpp>
+#include <wmm/coordinates.hpp>
+#include <wmm/magnetic_field.hpp>
+#include <wmm/wmm_model.hpp>
+
+int main()
 {
-    double north_t;
-    double east_t;
-    double down_t;
-};
+    const auto coefficient_file =
+        wmm::resolveCoefficientPath(WMM_DEFAULT_COEFF_DIR, "WMM2025.COF");
 
+    const wmm::WmmModel model{coefficient_file};
+
+    // Latitude [deg], longitude [deg], WGS84 ellipsoidal height [m].
+    const wmm::GeodeticCoordinates position{0.0, 21.0, 18000.0};
+
+    // Decimal year (WMM2025 epoch).
+    const auto field = wmm::computeMagneticField(model, position, 2025.0);
+
+    std::cout << "North: " << field.north_t << " T\n"
+              << "East:  " << field.east_t << " T\n"
+              << "Down:  " << field.down_t << " T\n";
 }
 ```
 
-All components are expressed in **Tesla**.
+This example assumes the `WMM_DEFAULT_COEFF_DIR` definition from the preceding CMake snippet. Alternatively, pass a coefficient directory or file path explicitly from your application's configuration.
 
-The coordinate system is right-handed:
+### Inputs and outputs
 
-- `north_t`: positive toward geographic north
-- `east_t`: positive toward geographic east
-- `down_t`: positive downward
+| Quantity | Unit | Description |
+| --- | --- | --- |
+| `lat_deg` | degrees | Geodetic latitude, −90 to +90 |
+| `lon_deg` | degrees | Geodetic longitude, −180 to +180 |
+| `height_ell_m` | metres | Height above the WGS84 reference ellipsoid |
+| `decimal_year` | years | Evaluation date, e.g. `2025.0` |
+| `north_t` | tesla | Magnetic-field component toward geographic north |
+| `east_t` | tesla | Magnetic-field component toward geographic east |
+| `down_t` | tesla | Magnetic-field component vertically downward |
 
-Inputs will use geodetic latitude and longitude in degrees, ellipsoidal height in meters relative to WGS84, and time expressed as a decimal year.
+The NED frame is right-handed. Input heights are **ellipsoidal**, not heights above mean sea level. The WMM2025 model's supported height interval in this implementation is **−1,000 m to 850,000 m**.
 
-## Model
+To convert a calendar date to a decimal year, use `wmm::toDecimalYear` from `<wmm/date_utils.hpp>` with a valid `std::chrono::year_month_day`.
 
-The library will use the official WMM2025 coefficients published by NOAA/NCEI and the British Geological Survey (BGS).
+## Model and coefficient data
 
-- Model epoch: 2025.0
-- Maximum spherical harmonic degree: 12
-- Temporal validity: 2025.0 to 2030.0 (2030.0 excluded)
+The project uses the official WMM2025 Gauss coefficients from NOAA/NCEI and the British Geological Survey (BGS), stored in `data/WMM2025.COF` and installed under `share/wmm/`.
 
-The library will implement the WMM evaluation algorithm independently. Official model coefficients will be used without modification.
+| Property | Value |
+| --- | --- |
+| Model | WMM2025 |
+| Epoch | 2025.0 |
+| Maximum spherical-harmonic degree | 12 |
+| Coefficient records | 90 |
+| Nominal model period | 2025.0–2030.0 (end excluded) |
+| Reference spherical radius | 6,371,200 m |
+
+The library implements the field evaluation independently, using the official coefficient data. It reports magnetic-field components in **tesla**, while the source Gauss coefficients are specified in **nanotesla**.
+
+## Validation
+
+The project includes unit tests for the model, coordinate handling, and magnetic-field evaluation, including comparisons with official WMM reference values. It also includes a standalone consumer under `tests/consumer/` that verifies the installed CMake package, coefficient-file loading, and a WMM2025 reference-field calculation without depending on the project's test framework.
+
+Continuous integration builds and tests the project with GCC, Clang, and MSVC.
 
 ## Limitations
 
-The WMM describes the Earth's large-scale main magnetic field. It does not model local magnetic disturbances caused by nearby ferromagnetic objects, electrical equipment, or vehicles.
+The WMM describes the Earth's **large-scale main magnetic field**. It does not account for local magnetic disturbances caused by nearby ferromagnetic objects, vehicles, electrical equipment, or other local sources.
 
-Model accuracy and numerical implementation accuracy are different concepts.
+**Model accuracy** (how closely WMM represents the actual geomagnetic field) and **numerical implementation accuracy** (how closely the code reproduces WMM reference calculations) are different concepts.
 
-Magnetometer calibration and sensor fusion are outside the scope of this library.
+Magnetometer calibration, attitude estimation, and sensor fusion are outside the scope of this library.
 
 ## References
 
-- NOAA/NCEI: World Magnetic Model — https://www.ncei.noaa.gov/products/world-magnetic-model
-- NOAA/NCEI: WMM2025 Technical Report — https://doi.org/10.25923/prbc-s094
+- NOAA/NCEI: [World Magnetic Model](https://www.ncei.noaa.gov/products/world-magnetic-model)
+- NOAA/NCEI: [WMM2025 Technical Report](https://doi.org/10.25923/prbc-s094)
 
 ## License
 
-The original C++ source code is licensed under the MIT License. See `LICENSE`.
+The original C++ source code is licensed under the **MIT License**. See [`LICENSE`](LICENSE).
 
-Official WMM coefficients and reference materials are subject to their respective distribution and attribution conditions.
+Official WMM coefficient data and reference materials may have separate distribution or attribution terms; consult their original sources.
