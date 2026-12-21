@@ -228,6 +228,24 @@ constexpr std::array<wmm_test::LegendreReference, 91> computeLegendrePiOver2Refe
     return res;
 }
 
+int setTestEnvironment(const char* name, const char* value)
+{
+#ifdef _WIN32
+    return _putenv_s(name, value);
+#else
+    return setenv(name, value, 1);
+#endif
+}
+
+void unsetTestEnvironment(const char* name)
+{
+#ifdef _WIN32
+    _putenv_s(name, "");
+#else
+    unsetenv(name);
+#endif
+}
+
 } // namespace
 
 TEST(WmmModelTest, CoeffLoadedWithoutError)
@@ -761,7 +779,9 @@ TEST(MagneticFieldTest, InvalidTerminatorLeadsToParseErrorWhenLoadingCofFile)
 TEST(CoefficientPathTest, UsesDefaultDirectory)
 {
     // Ensure the environment variable does not override the default.
-    unsetenv("WMM_COEFF_DIR");
+    // unsetenv("WMM_COEFF_DIR");
+
+    unsetTestEnvironment("WMM_COEFF_DIR");
 
     const std::filesystem::path default_directory{WMM_TEST_DATA_DIR};
     const std::filesystem::path filename{"WMM2025.COF"};
@@ -777,13 +797,15 @@ TEST(CoefficientPathTest, EnvironmentOverridesDefault)
     const std::filesystem::path default_directory{"/nonexistent/wmm"};
     const std::filesystem::path filename{"WMM2025.COF"};
 
-    ASSERT_EQ(setenv("WMM_COEFF_DIR", override_directory.c_str(), 1), 0);
+    // ASSERT_EQ(setenv("WMM_COEFF_DIR", override_directory.c_str(), 1), 0);
+    ASSERT_EQ(setTestEnvironment("WMM_COEFF_DIR", override_directory.string().c_str()), 0);
 
     const auto result = wmm::resolveCoefficientPath(default_directory, filename);
 
     EXPECT_EQ(result, override_directory / filename);
 
-    unsetenv("WMM_COEFF_DIR");
+    // unsetenv("WMM_COEFF_DIR");
+    unsetTestEnvironment("WMM_COEFF_DIR");
 }
 
 TEST(CoefficientPathTest, InvalidDirectoryThrows)
