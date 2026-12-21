@@ -55,3 +55,40 @@ jobs:
 
       - name: Run consumer integration test
         run: ./build-consumer/wmm_consumer
+
+  windows-msvc:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install GoogleTest
+        run: vcpkg install gtest:x64-windows
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_TESTING=ON
+          -DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Install WMM package
+        run: cmake --install build --config Release --prefix "${{ github.workspace }}/install-test"
+
+      - name: Configure external consumer
+        run: >
+          cmake -S tests/consumer -B build-consumer
+          -DCMAKE_PREFIX_PATH="${{ github.workspace }}/install-test"
+
+      - name: Build external consumer
+        run: cmake --build build-consumer --config Release --parallel
+
+      - name: Run consumer integration test
+        run: ./build-consumer/Release/wmm_consumer.exe
