@@ -1,6 +1,6 @@
 # CMake build directories
 /build/
-/build-consumer/
+/build-*/
 /install-test/
 /cmake-build-*/
 
@@ -15,7 +15,7 @@ compile_commands.json
 *.swp
 *~
 
-# WMM Offical Folder
+# WMM Official Folder
 /WMM2025COF/
 
 # Compiled binaries
