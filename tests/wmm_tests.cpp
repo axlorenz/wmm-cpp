@@ -1,6 +1,7 @@
 #include "coordinate_transformations.hpp"
 #include "legendre.hpp"
 #include "legendre_reference_pi_over_4.hpp"
+#include "wmm/coefficient_path.hpp"
 #include "wmm/date_utils.hpp"
 #include "wmm/magnetic_field.hpp"
 #include "wmm/wgs84.hpp"
@@ -10,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -754,4 +756,74 @@ TEST(MagneticFieldTest, InvalidEpochLeadsToParseErrorWhenLoadingCofFile)
 TEST(MagneticFieldTest, InvalidTerminatorLeadsToParseErrorWhenLoadingCofFile)
 {
     EXPECT_THROW(const wmm::WmmModel model{invalid_terminator_path}, std::runtime_error);
+}
+
+TEST(CoefficientPathTest, UsesDefaultDirectory)
+{
+    // Ensure the environment variable does not override the default.
+    unsetenv("WMM_COEFF_DIR");
+
+    const std::filesystem::path default_directory{WMM_TEST_DATA_DIR};
+    const std::filesystem::path filename{"WMM2025.COF"};
+
+    const auto result = wmm::resolveCoefficientPath(default_directory, filename);
+
+    EXPECT_EQ(result, default_directory / filename);
+}
+
+TEST(CoefficientPathTest, EnvironmentOverridesDefault)
+{
+    const std::filesystem::path override_directory{WMM_TEST_DATA_DIR};
+    const std::filesystem::path default_directory{"/nonexistent/wmm"};
+    const std::filesystem::path filename{"WMM2025.COF"};
+
+    ASSERT_EQ(setenv("WMM_COEFF_DIR", override_directory.c_str(), 1), 0);
+
+    const auto result = wmm::resolveCoefficientPath(default_directory, filename);
+
+    EXPECT_EQ(result, override_directory / filename);
+
+    unsetenv("WMM_COEFF_DIR");
+}
+
+TEST(CoefficientPathTest, InvalidDirectoryThrows)
+{
+
+    const std::filesystem::path non_existent_directory{"/nonexistent/wmm"};
+    const std::filesystem::path filename{"WMM2025.COF"};
+
+    EXPECT_THROW(const auto result = wmm::resolveCoefficientPath(non_existent_directory, filename),
+                 std::runtime_error);
+}
+
+TEST(CoefficientPathTest, MissingFileThrows)
+{
+
+    const std::filesystem::path override_directory{WMM_TEST_DATA_DIR};
+    const std::filesystem::path filename{"WMM1800.COF"};
+
+    EXPECT_THROW(const auto result = wmm::resolveCoefficientPath(override_directory, filename),
+                 std::runtime_error);
+}
+
+TEST(CoefficientPathTest, EmptyFilenameThrows)
+{
+
+    const std::filesystem::path override_directory{WMM_TEST_DATA_DIR};
+    const std::filesystem::path filename_empty{""};
+
+    EXPECT_THROW(const auto result =
+                     wmm::resolveCoefficientPath(override_directory, filename_empty),
+                 std::invalid_argument);
+}
+
+TEST(CoefficientPathTest, FilenameWithParentsThrows)
+{
+
+    const std::filesystem::path override_directory{WMM_TEST_DATA_DIR};
+    const std::filesystem::path filename_parent{"/parent/WMM2025.COF"};
+
+    EXPECT_THROW(const auto result =
+                     wmm::resolveCoefficientPath(override_directory, filename_parent),
+                 std::invalid_argument);
 }
