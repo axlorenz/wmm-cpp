@@ -12,6 +12,7 @@ configure_package_config_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/cmake/wmmConfig.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/wmmConfig.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/wmm
+    PATH_VARS CMAKE_INSTALL_DATADIR
 )
 
 write_basic_package_version_file(
@@ -27,6 +28,7 @@ add_library(wmm STATIC
     src/coordinate_transformations.cpp
     src/date_utils.cpp
     src/legendre.cpp
+    src/coefficient_path.cpp
 )
 
 # 4. Make target c++20
@@ -100,4 +102,9 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/wmmConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/wmmConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/wmm
+)
+
+install(
+    FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/WMM2025.COF"
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/wmm"
 )

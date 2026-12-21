@@ -1,5 +1,10 @@
 @PACKAGE_INIT@
 
+set_and_check(
+    WMM_COEFF_DIR
+    "@PACKAGE_CMAKE_INSTALL_DATADIR@/wmm"
+)
+
 include("${CMAKE_CURRENT_LIST_DIR}/wmmTargets.cmake")
 
 check_required_components(wmm)
