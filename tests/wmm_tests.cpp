@@ -237,12 +237,12 @@ int setTestEnvironment(const char* name, const char* value)
 #endif
 }
 
-void unsetTestEnvironment(const char* name)
+int unsetTestEnvironment(const char* name)
 {
 #ifdef _WIN32
-    _putenv_s(name, "");
+    return _putenv_s(name, "");
 #else
-    unsetenv(name);
+    return unsetenv(name);
 #endif
 }
 
