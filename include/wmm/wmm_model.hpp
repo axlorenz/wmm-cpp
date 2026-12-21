@@ -14,6 +14,13 @@
 namespace wmm
 {
 
+/**
+ * @brief Config for WmmModel
+ *
+ * Epoch, model_name and publication_date are set when loading
+ * coefficient file
+ *
+ */
 struct WmmModelCfg
 {
     static constexpr unsigned max_degree = 12;
@@ -29,6 +36,11 @@ struct WmmModelCfg
     std::string publication_date{};
 };
 
+/**
+ * @brief Represents a loaded World Magnetic Model.
+ *
+ * Owns the spherical harmonic coefficients and associated model metadata.
+ */
 class WmmModel
 {
   private:
@@ -50,15 +62,43 @@ class WmmModel
     loadCoefficients(const std::filesystem::path& coefficient_file);
 
   public:
+    /**
+     * @brief Construct a new Wmm Model object
+     *
+     * @param coefficient_file File path to coefficient file
+     *
+     * @throws std::runtime_error If the file cannot be opened
+     * @throws std::runtime_error If the header is erroneous, e.g. epoch and modelname differ in
+     * numerical part
+     * @throws std::runtime_error If spherical harmonic degree and order numerical values are not in
+     * sequence as expected
+     * @throws std::runtime_error If coefficients are not numerical valid, e.g. contain non-numeric
+     * parts or are NaN, Inf, -Inf
+     * @throws std::runtime_error If termination of file is inadequate
+     */
     explicit WmmModel(const std::filesystem::path& coefficient_file);
 
     static constexpr std::size_t public_mcoeff_count{mcoeff_count};
     static constexpr std::uint8_t public_mmaxsh_deg{mmaxsh_deg};
 
+    /**
+     * @brief Reference spherical radius used by the WMM, in metres (6371.2 km).
+     *
+     */
     static constexpr double reference_radius_m{6371200.0};
 
+    /**
+     * @brief Provides read-only access to the loaded Gauss coefficients.
+     *
+     * @return Reference to the model's coefficient array.
+     */
     [[nodiscard]] const std::array<WmmCoefficients, mcoeff_count>& coefficients() const noexcept;
 
+    /**
+     * @brief Returns configuration parameters of wmm model
+     *
+     * @return Reference to the wmm model configuration
+     */
     [[nodiscard]] const WmmModelCfg& config() const noexcept;
 };
 

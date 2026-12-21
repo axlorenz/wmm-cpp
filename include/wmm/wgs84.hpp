@@ -1,5 +1,14 @@
 #pragma once
 
+/**
+ * @brief WGS84 reference ellipsoid constants.
+ *
+ * Defines the geometric parameters of the World Geodetic System 1984
+ * reference ellipsoid.
+ *
+ * Lengths are expressed in metres; flattening and eccentricities
+ * are dimensionless.
+ */
 namespace wgs84
 {
 inline constexpr double a_m = 6378137.0;
