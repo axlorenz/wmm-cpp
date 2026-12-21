@@ -1,5 +1,7 @@
 # wmm-cpp
 
+[![CI](https://github.com/axlorenz/wmm-cpp/actions/workflows/ci.yml/badge.svg)](https://github.com/axlorenz/wmm-cpp/actions/workflows/ci.yml)
+
 A lightweight, portable **C++20** library for evaluating the Earth's main magnetic field using the **World Magnetic Model 2025 (WMM2025)**.
 
 The library evaluates the magnetic field at a specified WGS84 geodetic position and decimal year, returning the field components in the local **North-East-Down (NED)** coordinate system in **tesla**.
