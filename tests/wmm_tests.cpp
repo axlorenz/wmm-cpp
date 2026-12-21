@@ -174,7 +174,7 @@ constexpr double doubleFactorial(int n)
     return res;
 }
 
-constexpr double schmidtNormFactor(unsigned n, unsigned m)
+double schmidtNormFactor(unsigned n, unsigned m)
 {
 
     assert(n <= 12U && m <= n);
@@ -188,7 +188,7 @@ constexpr double schmidtNormFactor(unsigned n, unsigned m)
     return std::sqrt(expr_1 * numerator / denominator);
 }
 
-constexpr std::array<wmm_test::LegendreReference, 91> computeLegendrePiOver2Reference()
+std::array<wmm_test::LegendreReference, 91> computeLegendrePiOver2Reference()
 {
     std::array<wmm_test::LegendreReference, 91> res{};
 
