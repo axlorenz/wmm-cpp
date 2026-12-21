@@ -8,5 +8,6 @@
     "cmake.ctestArgs": [
         "--output-on-failure",
         "--verbose"
-    ]
+    ],
+    "cmake.buildDirectory": "${workspaceFolder}/build/${buildKit}"
 }
