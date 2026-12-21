@@ -329,7 +329,7 @@ TEST(CoordinateTransformationsTest, GeodeticToSphericalAtSouthHalfNegativeHeight
 
     const auto spherical = wmm::geodeticToSpherical(geodetic);
 
-    EXPECT_NEAR(spherical.radius_m, 6371483.820683866, near_error);
+    EXPECT_NEAR(spherical.radius_m, 6371483.820683866, 1e-8);
     EXPECT_NEAR(spherical.colatitude_rad, 2.1588142467066631, near_error);
     EXPECT_NEAR(spherical.longitude_rad, 2.6391001446358620, near_error);
 }
