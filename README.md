@@ -4,13 +4,14 @@
 
 A lightweight, portable **C++20** library for evaluating the Earth's main magnetic field using the **World Magnetic Model 2025 (WMM2025)**.
 
-The library evaluates the magnetic field at a specified WGS84 geodetic position and decimal year, returning the field components in the local **North-East-Down (NED)** coordinate system in **tesla**.
+The library evaluates the magnetic field at a specified WGS84 geodetic position and decimal year, returning the field components in the local **North-East-Down (NED)** coordinate system in **tesla**. The accompanying CLI prints these components in **nanotesla**.
 
 ## Features
 
 - WMM2025 spherical-harmonic magnetic-field evaluation.
 - WGS84 geodetic latitude, longitude, and ellipsoidal height inputs.
 - Local North-East-Down (NED) magnetic-field components in tesla.
+- Command-line interface for magnetic-field evaluation in nanotesla.
 - Decimal-year date input, with a helper for converting calendar dates.
 - Official WMM2025 coefficient file distributed with the project.
 - Numerical tests against WMM reference data.
@@ -36,13 +37,40 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The project also provides a `wmm_cli` example target. On a typical single-configuration Linux build, run it with:
+## Command-line interface
 
-```bash
-./build/wmm_cli
+The project includes `wmm_cli`, a command-line application for evaluating the WMM2025 magnetic field.
+
+Usage:
+
+```text
+wmm_cli <latitude> <longitude> <height_m> <decimal_year>
 ```
 
-Executable paths may differ by generator and platform (for example, multi-configuration Visual Studio builds).
+For example, on a typical single-configuration Linux build:
+
+```bash
+./build/cli/wmm_cli 47.7 9.2 400 2025.5
+```
+
+Arguments:
+
+- `latitude`: WGS84 geodetic latitude in degrees, from −90 to +90.
+- `longitude`: Longitude in degrees, from −180 to +180.
+- `height_m`: Height above the WGS84 reference ellipsoid in metres (model range: −1,000 to 850,000 m).
+- `decimal_year`: Decimal year in the WMM2025 model validity interval, 2025.0 to before 2030.0.
+
+The CLI reports the **North**, **East**, and **Down** magnetic-field components in **nanotesla (nT)**. In contrast, the C++ library API returns these components in tesla.
+
+The source-build executable uses `data/WMM2025.COF` in the repository by default. You can override the coefficient directory using the `WMM_COEFF_DIR` environment variable:
+
+```bash
+WMM_COEFF_DIR=/path/to/data ./build/cli/wmm_cli 47.7 9.2 400 2025.5
+```
+
+Invalid arguments or model evaluation errors produce a nonzero exit status and an error message on standard error. Executable paths may differ by generator and platform (for example, Visual Studio multi-configuration builds).
+
+**Note:** The CLI's compile-time default coefficient directory currently points to the source tree. The CLI is intended for use from a source build; the installation rules below install the library and data, not the CLI executable.
 
 ## Install
 
@@ -157,7 +185,7 @@ The library implements the field evaluation independently, using the official co
 
 ## Validation
 
-The project includes unit tests for the model, coordinate handling, and magnetic-field evaluation, including comparisons with official WMM reference values. It also includes a standalone consumer under `tests/consumer/` that verifies the installed CMake package, coefficient-file loading, and a WMM2025 reference-field calculation without depending on the project's test framework.
+The project includes unit tests for the model, coordinate handling, and magnetic-field evaluation, including comparisons with official WMM reference values. CLI integration tests verify reference-field output and error handling. It also includes a standalone consumer under `tests/consumer/` that verifies the installed CMake package, coefficient-file loading, and a WMM2025 reference-field calculation without depending on the project's test framework.
 
 Continuous integration builds and tests the project with GCC, Clang, and MSVC.
 
