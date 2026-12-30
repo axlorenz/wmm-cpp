@@ -1,7 +1,7 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 project(wmm_consumer LANGUAGES CXX)
 
-find_package(wmm CONFIG REQUIRED)
+find_package(wmm 1.1.2 CONFIG REQUIRED)
 message(STATUS "WMM_COEFF_DIR = ${WMM_COEFF_DIR}")
 
 if(NOT DEFINED WMM_COEFF_DIR OR WMM_COEFF_DIR STREQUAL "")

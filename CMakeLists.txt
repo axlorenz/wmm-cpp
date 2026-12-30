@@ -1,8 +1,9 @@
-# 1. Minimale CMake-Version festlegen
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.21)
 
-# 2. Name des Projekts und unterstützte Programmiersprachen
-project(wmm VERSION 1.1.0 LANGUAGES CXX)
+project(wmm VERSION 1.1.2 LANGUAGES CXX)
+
+option(WMM_BUILD_TESTS "Build WMM tests" ${PROJECT_IS_TOP_LEVEL})
+option(WMM_BUILD_CLI "Build WMM CLI" ${PROJECT_IS_TOP_LEVEL})
 
 include(GNUInstallDirs)
 
@@ -21,7 +22,6 @@ write_basic_package_version_file(
     COMPATIBILITY SameMajorVersion
 )
 
-# 3. Add static library wmm
 add_library(wmm STATIC 
     src/magnetic_field.cpp
     src/wmm_model.cpp
@@ -31,10 +31,10 @@ add_library(wmm STATIC
     src/coefficient_path.cpp
 )
 
-# 4. Make target c++20
+add_library(wmm::wmm ALIAS wmm)
+
 target_compile_features(wmm PUBLIC cxx_std_20)
 
-# 5. Include directories
 target_include_directories(wmm
     PUBLIC 
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -43,18 +43,18 @@ target_include_directories(wmm
     ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-# 6. add cli-executable
-# 7. link executable against lib
-add_subdirectory(cli)
+if(WMM_BUILD_CLI)
+    add_subdirectory(cli)
+endif()
 
-# 8. disable extensions
 set_target_properties(wmm PROPERTIES CXX_EXTENSIONS OFF)
 
-include(CTest)
+if(PROJECT_IS_TOP_LEVEL)
+    include(CTest)
+endif()
 
-if(BUILD_TESTING)
-
-add_subdirectory(tests)
+if(WMM_BUILD_TESTS AND BUILD_TESTING)
+    add_subdirectory(tests)
 endif()
 
 

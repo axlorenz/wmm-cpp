@@ -15,14 +15,14 @@ The library evaluates the magnetic field at a specified WGS84 geodetic position 
 - Decimal-year date input, with a helper for converting calendar dates.
 - Official WMM2025 coefficient file distributed with the project.
 - Numerical tests against WMM reference data.
-- C++20 static library with CMake package installation and `find_package` support.
+- C++20 static library with CMake package installation, `find_package`, and `FetchContent` support.
 - Builds on Linux with GCC and Clang, and on Windows with MSVC.
 - No external runtime dependencies beyond the C++ standard library.
 
 ## Requirements
 
 - A C++20-compatible compiler (GCC, Clang, or MSVC).
-- CMake **3.20** or newer.
+- CMake **3.21** or newer.
 - A CMake-supported build tool (for example, Ninja or Make).
 
 The project's automated builds exercise GCC and Clang on Ubuntu and MSVC on Windows.
@@ -36,6 +36,24 @@ cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 ```
+
+When built as the top-level project, the WMM tests and CLI are enabled by default. The tests require GoogleTest to be discoverable by CMake.
+
+### Build options
+
+| Option | Standalone default | Subproject / FetchContent default | Description |
+| --- | --- | --- | --- |
+| `WMM_BUILD_TESTS` | `ON` | `OFF` | Configure WMM tests when `BUILD_TESTING` is also `ON`. |
+| `WMM_BUILD_CLI` | `ON` | `OFF` | Build the `wmm_cli` executable. |
+
+For example, to build only the library:
+
+```bash
+cmake -S . -B build-lib -DWMM_BUILD_TESTS=OFF -DWMM_BUILD_CLI=OFF
+cmake --build build-lib
+```
+
+The tests are included only when **both** `WMM_BUILD_TESTS` and `BUILD_TESTING` are enabled. As a subproject, `wmm-cpp` does not enable CTest for its parent project.
 
 ## Command-line interface
 
@@ -72,20 +90,65 @@ Invalid arguments or model evaluation errors produce a nonzero exit status and a
 
 **Note:** The CLI's compile-time default coefficient directory currently points to the source tree. The CLI is intended for use from a source build; the installation rules below install the library and data, not the CLI executable.
 
-## Install
+## Using wmm-cpp in another CMake project
 
-Install the library, public headers, CMake package configuration, and coefficient data to a chosen prefix:
+Two integration methods are supported. Both expose the same CMake target, **`wmm::wmm`**.
+
+### Option 1: FetchContent
+
+`FetchContent` retrieves the source code and builds the library as part of the consuming project. No separate installation is necessary. Pin the dependency to a released tag for reproducible builds.
+
+```cmake
+cmake_minimum_required(VERSION 3.21)
+project(my_application LANGUAGES CXX)
+
+include(FetchContent)
+
+FetchContent_Declare(
+    wmm
+    GIT_REPOSITORY https://github.com/axlorenz/wmm-cpp.git
+    GIT_TAG v1.1.2
+)
+
+FetchContent_MakeAvailable(wmm)
+
+add_executable(my_application src/main.cpp)
+target_link_libraries(my_application PRIVATE wmm::wmm)
+
+# Provide the source-tree coefficient directory to the application.
+target_compile_definitions(my_application PRIVATE
+    WMM_DEFAULT_COEFF_DIR="${wmm_SOURCE_DIR}/data"
+)
+```
+
+Build the consuming project normally:
 
 ```bash
 cmake -S . -B build
 cmake --build build
-cmake --install build --prefix "$PWD/install"
+```
+
+When `wmm-cpp` is included via `FetchContent`, its tests and CLI are **disabled by default**, so only the library is built. You can explicitly enable either component by setting `WMM_BUILD_TESTS` or `WMM_BUILD_CLI` before `FetchContent_MakeAvailable(wmm)`. WMM tests additionally require `BUILD_TESTING=ON` and GoogleTest.
+
+The `v1.1.2` tag must exist on GitHub before this example can retrieve it. For local development, `FetchContent_Declare(wmm SOURCE_DIR "/path/to/wmm-cpp")` can be used instead.
+
+### Option 2: Install and use find_package
+
+Install the library, public headers, CMake package configuration, and coefficient data to a chosen prefix:
+
+```bash
+cmake -S . -B build-release \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DWMM_BUILD_TESTS=OFF \
+    -DWMM_BUILD_CLI=OFF
+cmake --build build-release
+cmake --install build-release --prefix "$HOME/cpp-libs"
 ```
 
 A typical installation includes:
 
 ```text
-install/
+cpp-libs/
 ├── include/wmm/          # Public C++ headers
 ├── lib/libwmm.a          # Static library (platform-dependent filename)
 ├── lib/cmake/wmm/        # CMake package files
@@ -94,20 +157,19 @@ install/
 
 The exact library filename and install directories can vary by platform and CMake configuration.
 
-### Use from another CMake project
-
 In the consuming project's `CMakeLists.txt`:
 
 ```cmake
-cmake_minimum_required(VERSION 3.20)
-project(wmm_example LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.21)
+project(my_application LANGUAGES CXX)
 
-add_executable(wmm_example main.cpp)
-find_package(wmm CONFIG REQUIRED)
-target_link_libraries(wmm_example PRIVATE wmm::wmm)
+find_package(wmm 1.1.2 CONFIG REQUIRED)
+
+add_executable(my_application src/main.cpp)
+target_link_libraries(my_application PRIVATE wmm::wmm)
 
 # Pass the installed coefficient directory to the application.
-target_compile_definitions(wmm_example PRIVATE
+target_compile_definitions(my_application PRIVATE
     WMM_DEFAULT_COEFF_DIR="${WMM_COEFF_DIR}"
 )
 ```
@@ -115,13 +177,15 @@ target_compile_definitions(wmm_example PRIVATE
 Configure the consumer with the installation prefix:
 
 ```bash
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/wmm/install
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$HOME/cpp-libs"
 cmake --build build
 ```
 
 `WMM_COEFF_DIR` is provided by the installed CMake package. The library's `resolveCoefficientPath` helper also supports a runtime environment-variable override named `WMM_COEFF_DIR`.
 
 ## C++ usage
+
+The following `src/main.cpp` works with **either** integration method above, because both define `WMM_DEFAULT_COEFF_DIR`:
 
 ```cpp
 #include <iostream>
@@ -150,7 +214,94 @@ int main()
 }
 ```
 
-This example assumes the `WMM_DEFAULT_COEFF_DIR` definition from the preceding CMake snippet. Alternatively, pass a coefficient directory or file path explicitly from your application's configuration.
+Alternatively, pass a coefficient directory or file path explicitly from your application's configuration. For deployed applications, package the coefficient file alongside the application rather than relying on a development source-tree path.
+
+### Deploying a FetchContent consumer with the coefficient file
+
+The `FetchContent` example above is intended for development: `WMM_DEFAULT_COEFF_DIR` points into CMake's dependency source directory. **Do not rely on that absolute path after distributing or installing your application.** The application, not `wmm-cpp`, is responsible for deploying and locating the coefficient file.
+
+One simple cross-platform installation layout is to put the data file **next to the executable**:
+
+```text
+my-app-install/
+└── bin/
+    ├── my_application
+    └── WMM2025.COF
+```
+
+For a consumer using `FetchContent`, the following complete `CMakeLists.txt` builds the application, copies the coefficient file next to the executable for local runs, and installs both together:
+
+```cmake
+cmake_minimum_required(VERSION 3.21)
+project(my_application LANGUAGES CXX)
+
+include(GNUInstallDirs)
+include(FetchContent)
+
+FetchContent_Declare(
+    wmm
+    GIT_REPOSITORY https://github.com/axlorenz/wmm-cpp.git
+    GIT_TAG v1.1.2
+)
+FetchContent_MakeAvailable(wmm)
+
+add_executable(my_application src/main.cpp)
+target_link_libraries(my_application PRIVATE wmm::wmm)
+
+# Make the coefficient file available next to the executable during development.
+add_custom_command(TARGET my_application POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${wmm_SOURCE_DIR}/data/WMM2025.COF"
+        "$<TARGET_FILE_DIR:my_application>/WMM2025.COF"
+    VERBATIM
+)
+
+# Install the executable and its runtime data into the same directory.
+install(TARGETS my_application
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES "${wmm_SOURCE_DIR}/data/WMM2025.COF"
+    DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+```
+
+For this layout, the application can resolve the coefficient file relative to its executable path. A minimal `src/main.cpp` example is:
+
+```cpp
+#include <filesystem>
+#include <iostream>
+
+#include <wmm/coordinates.hpp>
+#include <wmm/magnetic_field.hpp>
+#include <wmm/wmm_model.hpp>
+
+int main(int argc, char* argv[])
+{
+    namespace fs = std::filesystem;
+    (void)argc;
+
+    // This simple example assumes argv[0] contains a path to the executable.
+    const fs::path executable_dir = fs::absolute(argv[0]).parent_path();
+    const fs::path coefficient_file = executable_dir / "WMM2025.COF";
+
+    const wmm::WmmModel model{coefficient_file};
+    const wmm::GeodeticCoordinates position{0.0, 21.0, 18000.0};
+    const auto field = wmm::computeMagneticField(model, position, 2025.0);
+
+    std::cout << "North: " << field.north_t << " T\n";
+}
+```
+
+Build and install the consumer with:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cmake --install build --prefix "$PWD/my-app-install"
+./my-app-install/bin/my_application
+```
+
+**Executable-path caveat:** `argv[0]` is not guaranteed to contain the executable's full path (for example, when launched by name via `PATH`), and symlinks may complicate lookup. For a production application, use an OS-specific executable-location API or an explicit application data-directory setting. The existing `wmm::resolveCoefficientPath()` helper can also be used with a user-configured default directory and its `WMM_COEFF_DIR` environment-variable override. The key requirement is that the installed application must not depend on the original FetchContent build directory.
 
 ### Inputs and outputs
 
